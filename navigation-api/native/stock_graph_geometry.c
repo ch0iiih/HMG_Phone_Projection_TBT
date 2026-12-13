@@ -1,7 +1,7 @@
 /* Read-only endpoint geometry, exact engine only. Raw coordinate units are not
  * interpreted here. No route search or cluster output is performed. */
 struct point_i32 { int x,y; };
-struct geometry_row { u64 parcel,link; int status; u32 length,point_count,overpass,underpass; struct point_i32 points[4]; };
+struct geometry_row { u64 parcel,link; int status; u32 length,point_count,overpass,underpass,car_only,car_only_connection; struct point_i32 points[4]; };
 struct geometry_api {
  int (*position)(void *,struct array *);
  u32 (*length)(void *);
@@ -11,6 +11,7 @@ struct geometry_api {
  int (*node_init)(void *,u64,u64,u32,u16);
  u32 (*node_adjacent)(void *);u32 (*node_count)(void *);
  u64 (*node_map)(void *);u64 (*node_link)(void *,int);
+ u32 (*car_only)(void *);u32 (*car_only_connection)(void *);
 };
 int stock_geometry_bind(struct geometry_api *g,resolver find) {
  zero(g,sizeof(*g));
@@ -25,7 +26,9 @@ int stock_geometry_bind(struct geometry_api *g,resolver find) {
  *(void **)(&g->node_count)=find("_ZN11CEntityNode12GetLinkCountEv");
  *(void **)(&g->node_map)=find("_ZN11CEntityNode11GetConMapIdEv");
  *(void **)(&g->node_link)=find("_ZN11CEntityNode12GetConLinkIdEi");
- return g->position && g->length && g->points_clear && g->node_id && g->node_ctor && g->node_dtor
+ *(void **)(&g->car_only)=find("_ZN11CEntityLink14GetAttrCarOnlyEv");
+ *(void **)(&g->car_only_connection)=find("_ZN11CEntityLink21GetAttrCarOnlyConRoadEv");
+ return g->car_only && g->car_only_connection && g->position && g->length && g->points_clear && g->node_id && g->node_ctor && g->node_dtor
      && g->node_init && g->node_adjacent && g->node_count && g->node_map && g->node_link?0:-1;
 }
 int stock_geometry_read(struct api *a,struct geometry_api *g,u64 parcel,u64 link,struct geometry_row *out) {
@@ -35,6 +38,8 @@ int stock_geometry_read(struct api *a,struct geometry_api *g,u64 parcel,u64 link
  a->allocator_ctor(&allocator,a->allocator_default());a->entity_ctor(&entity,&allocator);
  if(a->initialize(&entity,parcel,link,0)!=0) {a->entity_dtor(&entity);return out->status=-5;}
  out->length=g->length(&entity);
+ out->car_only=g->car_only?g->car_only(&entity):0xffffffffU;
+ out->car_only_connection=g->car_only_connection?g->car_only_connection(&entity):0xffffffffU;
  out->overpass=a->overpass(&entity);out->underpass=a->underpass(&entity);
  struct array points;zero(&points,sizeof(points));points.grow=16;points.module=0x2100;
  int status=g->position(&entity,&points);

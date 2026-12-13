@@ -28,6 +28,14 @@ public final class StockMapLookaheadTest {
   System.arraycopy(plain,0,gradeNode,5,15);System.arraycopy(plain,0,gradeNode,20,15);System.arraycopy(graded,0,gradeNode,35,15);
   long[] gradeMatch=StockMapLookahead.find(gradeNode,1,127,37-3402/360000.0,1050,88,reader);
   ok(gradeMatch!=null&&gradeMatch[0]==5&&gradeMatch[5]==1050&&gradeMatch[6]==88&&gradeMatch[gradeMatch.length-1]==1);
+  long[] attrs=new long[5+4*17];attrs[0]=7;attrs[2]=4;attrs[3]=3;attrs[4]=1;
+  long[][] ar={Arrays.copyOf(highway,17),Arrays.copyOf(highway,17),Arrays.copyOf(north,17),Arrays.copyOf(east,17)};
+  for(int i=0;i<4;i++){ar[i][15]=1;ar[i][16]=i==3?1:0;System.arraycopy(ar[i],0,attrs,5+i*17,17);}
+  long[] attrMatch=StockMapLookahead.find(attrs,1,127,37-3402/360000.0,1050,88,reader);
+  ok(attrMatch!=null&&attrMatch[0]==8&&attrMatch[attrMatch.length-1]==1);
+  ok(StockRoadGeometry.decode(attrs)!=null&&StockRoadGeometry.decode(attrMatch)!=null);
+  ok(StockMapLookahead.frameRows(attrMatch).size()==3);
+  StockGeometryCache cache=new StockGeometryCache();cache.put(1,80,1,1000,attrs);ok(cache.get(1,80,1,1001)[0]==7);
   System.out.println("Forward lookup: skips intermediate100m nodes, reaches400m target, handles1050m, rejects off-road/out-of-range passed");
  }
 }

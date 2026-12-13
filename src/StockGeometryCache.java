@@ -14,7 +14,7 @@ final class StockGeometryCache {
   return e.data.clone();
  }
  synchronized void put(long p,long l,int d,long now,long[] data){
-  if(data==null||data.length<5||(data[0]!=2&&data[0]!=4)||data[1]!=0||data[4]!=1)return;
+  if(data==null||data.length<5||(data[0]!=2&&data[0]!=4&&data[0]!=7)||data[1]!=0||data[4]!=1)return;
   StockRoadGeometry geometry=StockRoadGeometry.decode(data);
   if(geometry==null||geometry.status!=0||geometry.valid==0||geometry.valid!=geometry.rows)return;
   String k=key(p,l,d);entries.remove(k);

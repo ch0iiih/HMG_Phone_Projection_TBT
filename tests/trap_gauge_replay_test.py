@@ -92,6 +92,6 @@ with tempfile.TemporaryDirectory(prefix='tbt-gauge-') as tmp:
  p=Path(tmp)
  for name,code in sources.items():
   f=p/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(code)
- cp=str(root/'build-105/classes')
+ cp=str(root/'build-112/classes')
  subprocess.run(['javac','--release','8','-Xlint:-options','-cp',cp,'-d',str(p),*[str(p/n) for n in sources]],check=True)
  subprocess.run(['java','-cp',str(p)+':'+cp,'hmgapi.mods.projection.GaugeReplay'],check=True)

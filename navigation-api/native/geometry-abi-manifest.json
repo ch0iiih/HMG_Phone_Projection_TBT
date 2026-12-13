@@ -18,10 +18,10 @@
     ]
   },
   "point_stride": 8,
-  "output_row_words": 13,
+  "output_row_words": 17,
   "max_roads": 9,
   "max_points": 4096,
-  "vehicle_validation": "pending",
+  "vehicle_validation": "attribute-based exit classification pending",
   "physical_node_symbols": {
     "_ZN11CEntityLink9GetNodeIdEb": [
       41140621,
@@ -65,5 +65,17 @@
     ]
   },
   "geometry_protocol": 2,
-  "target_protocol": 3
+  "target_protocol": 3,
+  "legacy_output_row_words": [
+    13,
+    15
+  ],
+  "row_fields_added": {
+    "15": "GetAttrCarOnly",
+    "16": "GetAttrCarOnlyConRoad"
+  },
+  "snapshot_formats": {
+    "7": "current-node attributes",
+    "8": "matched-forward-node attributes"
+  }
 }

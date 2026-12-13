@@ -5,7 +5,7 @@ import java.security.MessageDigest;
 
 /** Copies only the pinned helper into the owning app's private directory. */
 final class NativePayload {
-    static final String SHA256="1709fa3536888258ed6c1154c580e475149281f1e1d8686d28471fa1efb6b6f8";
+    static final String SHA256="d6752b7f902eee2eebe0cef108de2708fab2b385bb79d9cdb5a05d3a6440e1e4";
     private NativePayload() {}
     static byte[] read(File source) throws Exception {
         long size=source.length();

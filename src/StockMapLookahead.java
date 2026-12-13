@@ -25,7 +25,7 @@ final class StockMapLookahead {
   return finish(candidate,best,second);
  }
  static List<Row> frameRows(long[] frame){
-  if(frame==null||frame.length<7)return null;long[] node=new long[frame.length-2];node[0]=frame[0]==5?4:2;System.arraycopy(frame,1,node,1,4);System.arraycopy(frame,7,node,5,frame.length-7);return rows(node);
+  if(frame==null||frame.length<7)return null;long[] node=new long[frame.length-2];node[0]=frame[0]==8?7:frame[0]==5?4:2;System.arraycopy(frame,1,node,1,4);System.arraycopy(frame,7,node,5,frame.length-7);return rows(node);
  }
  static long[] fail(String reason){lastReason=reason;return null;}
  interface Reader {long[] read(long parcel,long link,int direction);}
@@ -33,7 +33,7 @@ final class StockMapLookahead {
  static final class Row {
   long parcel,link;int over,under;double length;long[][] points;
   Row(long[] a,int at) {
-   if(a[0]==4){over=(int)a[at+13];under=(int)a[at+14];}
+   if(a[0]==4||a[0]==7){over=(int)a[at+13];under=(int)a[at+14];}
    parcel=a[at];link=a[at+1];length=a[at+3];int n=(int)a[at+4];
    ArrayList<long[]> p=new ArrayList<long[]>();
    for(int j=0;j<(n==2?2:4);j++) {
@@ -44,11 +44,11 @@ final class StockMapLookahead {
   }
  }
  static List<Row> rows(long[] a) {
-  if(a==null||a.length<5||(a[0]!=2&&a[0]!=4)||a[1]!=0||a[2]<1||a[2]>9||a[4]!=1||a.length!=5+(a[0]==4?15:13)*a[2])return null;
+  if(a==null||a.length<5||(a[0]!=2&&a[0]!=4&&a[0]!=7)||a[1]!=0||a[2]<1||a[2]>9||a[4]!=1||a.length!=5+(a[0]==7?17:a[0]==4?15:13)*a[2])return null;
   List<Row> out=new ArrayList<Row>();Set<String> seen=new HashSet<String>();
   for(int i=0;i<a[2];i++) {
-   int at=5+(a[0]==4?15:13)*i;
-   if(a[0]==4&&(a[at+13]<0||a[at+13]>1||a[at+14]<0||a[at+14]>1))return null;
+   int at=5+(a[0]==7?17:a[0]==4?15:13)*i;
+   if((a[0]==4||a[0]==7)&&(a[at+13]<0||a[at+13]>1||a[at+14]<0||a[at+14]>1))return null;
    if(a[at+2]!=0||a[at+4]<2||a[at+4]>4096)return null;
    if(seen.add(a[at]+":"+a[at+1]))out.add(new Row(a,at));
   }
@@ -73,7 +73,7 @@ final class StockMapLookahead {
   return row.length*(direction==1?1-along/total:along/total);
  }
  static long[] frame(long[] node,double distance,int token) {
-  long[] out=new long[node.length+2];out[0]=node[0]==4?5:3;System.arraycopy(node,1,out,1,4);
+  long[] out=new long[node.length+2];out[0]=node[0]==7?8:node[0]==4?5:3;System.arraycopy(node,1,out,1,4);
   out[5]=Math.round(distance);out[6]=token;System.arraycopy(node,5,out,7,node.length-5);return out;
  }
  static long[] find(long[] initial,int direction,double lon,double lat,float target,int token,Reader reader) {

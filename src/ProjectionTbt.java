@@ -207,6 +207,19 @@ public final class ProjectionTbt extends ModEntry {
         final String boot=ClusterTheme.boot();
         final boolean stock="com.mnsoft.navi".equals(app.packageName);
         final ProjectionBar.Sender gaugeSender=new ProjectionBar.Sender();
+        try {
+            Hooks.findAndHookMethod("com.hkmc.cluster.IClusterService$Stub$Proxy",app.classLoader,
+                "updateNavigationLaneInfo",byte[].class,new MethodHook(){
+                    @Override protected void afterHookedMethod(Param p){
+                        if(p.args!=null&&p.args.length==1&&p.args[0] instanceof byte[]){
+                            byte[] frame=(byte[])p.args[0];
+                            if(frame.length<=81)AaInputTrace.record(app.context,"lane_transport",
+                                    new Object[]{java.util.Arrays.toString(frame),p.getThrowable()==null});
+                        }
+                    }
+                });
+        } catch(RuntimeException error){mod.error("Final lane transport trace unavailable",error);}
+
         try{
             Class<?> proxy=Hooks.findClass("com.hkmc.cluster.IClusterService$Stub$Proxy",app.classLoader);
             for(Method method:proxy.getDeclaredMethods())if(method.getName().equals("updateNavigationTBTTrapInfo")
@@ -261,23 +274,7 @@ public final class ProjectionTbt extends ModEntry {
         try {
             Hooks.findAndHookMethod("com.hkmc.cluster.IClusterService$Stub$Proxy", app.classLoader,
                     "updateNavigationTBTInfo", int.class, int.class, float.class, float.class,
-                    int.class, int.class, int.class, int.class, int.class, new MethodHook() {
-                @Override
-                protected void beforeHookedMethod(Param p) {
-                    mod.log("TBT transport app=" + app.packageName
-                            + " args=" + java.util.Arrays.toString(p.args));
-                }
-                @Override
-                protected void afterHookedMethod(Param p) {
-                    AaInputTrace.output(app.context,p.args,p.getThrowable());
-                    if(!stock&&p.getThrowable()==null){
-                        int level=ProjectionBar.fromTbt(p.args);
-                        if(ProjectionBar.send(app.context,gaugeSender,level,ProjectionBar.tollFromTbt(p.args),android.os.SystemClock.elapsedRealtime()))
-                            AaInputTrace.record(app.context,"gauge_publish",new Object[]{level});
-                    }
-                    if (p.getThrowable() != null) mod.error("TBT transport", p.getThrowable());
-                }
-            });
+                    int.class, int.class, int.class, int.class, int.class, new TbtTransportHook(mod, app, gaugeSender));
             mod.log("TBT transport trace ready app=" + app.packageName);
         } catch (Exception error) {
             mod.error("TBT transport trace unavailable", error);
@@ -401,7 +398,7 @@ public final class ProjectionTbt extends ModEntry {
             observeStatus(mod, app, "responseNaviAliveStatus", boolean.class);
         }
         if ("com.mnsoft.navi".equals(app.packageName)) {
-            mod.log("Phone Projection TBT runtime=1.0.5 stock-process entry");
+            mod.log("Phone Projection TBT runtime=1.0.12 stock-process entry");
             trapGauge=ProjectionTrapBar.install(mod,app);
             StockNavigationApi.install(mod, app);
             observeNativeDisplay(mod, app);
@@ -410,7 +407,7 @@ public final class ProjectionTbt extends ModEntry {
         if ("com.tcc.iap2server".equals(app.packageName)) {
             observeNativeRouteEvents(mod, app);
             final LaneDispatchPatch lanePatch = LaneDispatchPatch.matchesStockLibrary()
-                    ? new LaneDispatchPatch() : null;
+                    ? new LaneDispatchPatch(app.context) : null;
             if (lanePatch != null) {
                 mod.nativePatch(app, "libiap2session.so");
                 lanePatch.apply(mod);

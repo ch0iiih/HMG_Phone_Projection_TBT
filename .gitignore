@@ -7,7 +7,9 @@ __pycache__/
 *.key.pub
 android.jar
 runtime/
-mod/
+/mod/
 navigation-api/native/libstockgraph.so
 navigation-api/native/link-stubs/build/
 .DS_Store
+
+native/iap2/lane-guard.elf

@@ -7,6 +7,7 @@ public final class CompoundRoadGraph extends CompoundGeometry {
  static double bearing(long[] a,long[] b){return Math.toDegrees(Math.atan2(StockMapLookahead.dx(a[0],b[0],(a[1]+b[1])/720000.0),StockMapLookahead.dy(a[1],b[1])));}
  static long[] expand(long[] frame,int kind,StockMapLookahead.Reader reader){
   lastReason="searching";
+  frame=hmgapi.mods.projection.carplay.MapRoadAttributes.legacy(frame);
   if(frame==null||frame.length<7||(frame[0]!=3&&frame[0]!=5))return fail("no-target-frame");
   int stride=frame[0]==5?15:13;
   if(frame[2]<2||frame[2]>9||frame.length!=7+stride*frame[2]||frame[4]!=1)return fail("incomplete-target-frame");
@@ -26,7 +27,7 @@ public final class CompoundRoadGraph extends CompoundGeometry {
     if(meters(g.x,g.y,pt[0],pt[1])>radius||scheduled.contains(to))continue;
     if(g.queried.size()>=MAX_NODES||System.nanoTime()>deadline)return fail("compound-query-budget");
     scheduled.add(to);
-    long[] found=reader.read(e.raw[0],e.raw[1],e.directionFrom(n));List<StockMapLookahead.Row> checked=StockMapLookahead.rows(found);
+    long[] found=hmgapi.mods.projection.carplay.MapRoadAttributes.legacy(reader.read(e.raw[0],e.raw[1],e.directionFrom(n)));List<StockMapLookahead.Row> checked=StockMapLookahead.rows(found);
     if(checked==null)return fail("compound-incomplete-node");
     int step=found[0]==4?15:13;
     for(int j=0;j<found[2];j++){Edge add=new Edge(row(found,5+j*step,step));if(!valid(add.raw)||add.other(to)==null||!g.add(add))return fail("compound-inconsistent-node");}

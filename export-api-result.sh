@@ -32,8 +32,11 @@ while true; do
             current_folders="$current_folders $folder"
         else
             copied=1
-            for channel in carplay aa aa_input aa_raw cp_output aa_output stock_output stock_input cp_input cp_route stock_graph; do
-                if [ "$channel" = stock_graph ]; then
+            for channel in lane_status carplay aa aa_input aa_raw cp_output aa_output stock_output stock_input cp_input cp_route stock_graph; do
+                if [ "$channel" = lane_status ]; then
+                    trace_base=/data/data/com.tcc.iap2server/files/hmgapi-lane-patch-status.txt
+                    target_base="$folder/lane-patch-status.txt"
+                elif [ "$channel" = stock_graph ]; then
                     trace_base=/data/data/com.mnsoft.navi/files/hmgapi-stock-road-graph.log
                     target_base="$folder/stock-road-graph.log"
                 elif [ "$channel" = cp_route ]; then
@@ -86,7 +89,7 @@ while true; do
             # Render locally first; a failed USB redirection is handled by copy_result.
             local_result=/data/hmgapi/logs/phone-projection-tbt-capture/api-waiting.txt
             {
-                echo 'collector=stock-road-api-1.0.5'
+                echo 'collector=stock-road-api-1.0.12'
                 echo "boot=$boot_id"
                 echo 'phase=waiting_for_current_boot_stock_process'
             } > "$local_result"

@@ -2,7 +2,7 @@
 from pathlib import Path
 import struct,zipfile,sys
 p=Path(__file__).resolve().parents[1]
-b=(p/'mod/libstockgraph.so').read_bytes()
+b=(p/'native/prebuilt/libstockgraph.so').read_bytes()
 assert b[:6]==b'\x7fELF\x01\x01' and struct.unpack_from('<H',b,18)[0]==40
 assert not (struct.unpack_from('<I',b,36)[0]&0x400), 'hard-float ABI'
 off=struct.unpack_from('<I',b,32)[0];ent,num,ni=struct.unpack_from('<HHH',b,46)

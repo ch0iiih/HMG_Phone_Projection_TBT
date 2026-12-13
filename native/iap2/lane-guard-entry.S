@@ -4,6 +4,7 @@
 .p2align 2
 .word 0x4c414e45
 .thumb_func
+.global guard_entry
 guard_entry:
     push {r0-r3}
     ldr r3, [sp, #16]
@@ -15,7 +16,7 @@ guard_entry:
     adds r2, #4
     ldr r1, [r3, #8]
     ldr r0, [r3, #12]
-    bl .Llane_notify_check
+    bl lane_notify_check
     cbnz r0, drop
     pop {r0-r3}
     adr.w r12, guard_notify
@@ -83,4 +84,26 @@ call_original:
 guard_tag: .asciz "HMG-API"
 guard_message: .asciz "[wired-carplay-tbt-lx2pe] TBT lane guard drop reason=%u offset=%u written=%u capacity=%u"
 callback_message: .asciz "[wired-carplay-tbt-lx2pe] TBT lane callback received bytes=%u"
+.p2align 2
+
+.p2align 2
+.global lane_trace_log_hex
+.thumb_func
+lane_trace_log_hex:
+    push {r4, lr}
+    mov r4, r0
+    ldr.w r12, guard_log
+    cmp.w r12, #0
+    beq trace_return
+    sub sp, #8
+    str r4, [sp]
+    mov r3, r1
+    movs r0, #4
+    adr.w r1, guard_tag
+    adr.w r2, lane_wire_message
+    blx r12
+    add sp, #8
+trace_return:
+    pop {r4, pc}
+lane_wire_message: .asciz "[wired-carplay-tbt-lx2pe] TBT lane wire bytes=%u hex=%s"
 .p2align 2

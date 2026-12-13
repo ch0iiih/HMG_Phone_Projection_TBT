@@ -66,10 +66,10 @@ public final class StockMapJunction {
    String[] fields=encoded.split(",");if(fields.length<4)return reject("snapshot-format");
    long age=now-Long.parseLong(fields[0]);if(age<0||age>2500)return reject("snapshot-stale");
    long[] a=new long[fields.length-1];for(int i=0;i<a.length;i++)a[i]=Long.parseLong(fields[i+1]);
-   if(a.length<3||(a[0]<1||a[0]>5)||a[1]!=0||a[2]<1||a[2]>9)return reject("snapshot-format");
-   int header=a[0]==1?3:a[0]==2||a[0]==4?5:7;
-   int stride=a[0]>=4?15:13;
-   boolean forward=a[0]==3||a[0]==5;
+   if(a.length<3||(a[0]<1||a[0]>8||a[0]==6)||a[1]!=0||a[2]<1||a[2]>9)return reject("snapshot-format");
+   int header=a[0]==1?3:a[0]==2||a[0]==4||a[0]==7?5:7;
+   int stride=a[0]>=7?17:a[0]>=4?15:13;
+   boolean forward=a[0]==3||a[0]==5||a[0]==8;
    if(a.length!=header+stride*a[2])return reject("snapshot-format");
    if(a[0]>=2 && a[4]!=1)return reject("incomplete-physical-node");
    if(targetId!=0 && !forward)return reject("forward-node-unavailable");
@@ -79,7 +79,7 @@ public final class StockMapJunction {
     int at=header+i*stride;if(a[at+2]!=0)continue;
     if(a[at+4]<2||a[at+4]>4096)return null;
     long[] row=new long[stride];System.arraycopy(a,at,row,0,stride);
-    if(stride==15&&(row[13]<0||row[13]>1||row[14]<0||row[14]>1))return reject("invalid-grade-attributes");
+    if(stride>=15&&(row[13]<0||row[13]>1||row[14]<0||row[14]>1))return reject("invalid-grade-attributes");
     for(int j=5;j<13;j++)if(row[j]<Integer.MIN_VALUE||row[j]>Integer.MAX_VALUE)return null;
     if(seen.add(row[0]+":"+row[1]))rows.add(row);
    }
@@ -105,6 +105,7 @@ public final class StockMapJunction {
      result=grade;NODE.set(current[0]+":"+x+":"+y);continue;
     }
     if(rows.size()<3){DIAGNOSTIC.set("no-grade-boundary-or-junction");continue;}
+    long[] selectedRoad=null;
     int roads=0,count=0;boolean overlapping=false;double best=999,second=999,selected=0;int coarseChoices=0;
     for(long[] r:rows) {
      int near=-1;
@@ -120,7 +121,7 @@ public final class StockMapJunction {
      roads|=bit;
      if(!hasExit && ((left&&relative< -12&&relative>=-157.5)||(right&&relative>12&&relative<=157.5)))coarseChoices++;
      double error=ramp&&!hasExit?((left&&relative< -12)||(right&&relative>12)?0:999):Math.abs(angle(relative-requested));
-     if(error<best){second=best;best=error;selected=PhoneJunction.displayAngle(bit);}else if(error<second)second=error;
+     if(error<best){second=best;best=error;selected=PhoneJunction.displayAngle(bit);selectedRoad=r;}else if(error<second)second=error;
     }
     if(overlapping){DIAGNOSTIC.set("road-arms-overlap-display-sector");continue;}
     if(count<3||roads==0||best>(hasExit?30:60)||second-best<15||(!hasExit&&(left||right)&&coarseChoices!=1)){
@@ -128,6 +129,8 @@ public final class StockMapJunction {
     }
     int bar=PhoneJunction.barLevel(meters,threshold);
     float[] candidate={13,roads,(float)((selected+360)%360),meters,0,0,0,bar,0};
+    float[] mapExit=forward?MapRoadAttributes.exit(rows,current,selectedRoad,x,y,approach,selected,meters,threshold):null;
+    if(mapExit!=null)candidate=mapExit;
     if(result!=null)return reject("ambiguous-endpoints"); // Ambiguous endpoints must not draw a guessed junction.
     result=candidate;NODE.set(current[0]+":"+x+":"+y);
    }

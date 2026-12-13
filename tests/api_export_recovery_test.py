@@ -13,7 +13,7 @@ n=$((n+1));echo "$n" > "{p}/ticks"
 [ "$n" != 2 ] || rmdir "{usb}/api-result.txt.part"
 [ "$n" -lt 4 ] || kill -TERM "$PPID"
 ''');sleep.chmod(0o755)
- script=(r/'mod/export-api-result.sh').read_text().replace('/storage/',str(p/'storage')+'/').replace('/data/hmgapi/logs/phone-projection-tbt-capture',str(p/'runtime')).replace('/proc/sys/kernel/random/boot_id',str(p/'boot')).replace('/data/data/com.mnsoft.navi/files/hmgapi-stock-road-api.txt',str(p/'source'))
+ script=(r/'export-api-result.sh').read_text().replace('/storage/',str(p/'storage')+'/').replace('/data/hmgapi/logs/phone-projection-tbt-capture',str(p/'runtime')).replace('/proc/sys/kernel/random/boot_id',str(p/'boot')).replace('/data/data/com.mnsoft.navi/files/hmgapi-stock-road-api.txt',str(p/'source'))
  f=p/'export.sh';f.write_text(script)
  q=subprocess.run(['/bin/sh',str(f)],env={**os.environ,'PATH':str(bin)+':'+os.environ['PATH']},capture_output=True,text=True,timeout=10)
  assert q.stdout.count('TBT API USB write failed:')==1,q.stdout

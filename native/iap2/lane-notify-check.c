@@ -89,6 +89,19 @@ static void write_le32(byte *data, u32 value) {
     data[3] = (byte)(value >> 24);
 }
 
+/* Raw diagnostics must never consume space reserved for later lane groups. */
+extern void lane_trace_log_hex(const char *hex,u32 length);
+static void lane_trace_wire(const byte *wire,u32 length) {
+    char hex[257];
+    for(u32 i=0;i<length;i++) {
+        u32 hi=wire[i]>>4,lo=wire[i]&15;
+        hex[2*i]=(char)(hi<10?'0'+hi:'a'+hi-10);
+        hex[2*i+1]=(char)(lo<10?'0'+lo:'a'+lo-10);
+    }
+    hex[2*length]=0;
+    lane_trace_log_hex(hex,length);
+}
+
 /* The stock serializer writes the type-13 item header before calling this.
  * Its lane group callback is empty on 260902. Append one subgroup in the
  * same representation consumed by libIap2Acc's convertSubGroup. */
@@ -106,6 +119,7 @@ int lane_append_group(void *context, struct LaneNotifyPacket *packet,
     header[2] = 0;
     if (!wire || length > 128 || length < 4 || capacity - written < 8) return 0;
 
+    lane_trace_wire(wire,length);
     u32 values[4][8];
     u32 counts[4] = {0, 0, 0, 0};
     while (length >= 4) {
@@ -149,6 +163,8 @@ int lane_append_group(void *context, struct LaneNotifyPacket *packet,
         }
         ++items;
     }
+    /* Only display fields enter the stock packet. Extra data here can steal
+     * capacity from the next subgroup and cause the whole lane message to drop. */
     write_le32(group, (u32)(out - group) - 4);
     write_le32(group + 4, items);
     packet->written = (u32)(out - packet->bytes);

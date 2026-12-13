@@ -1,0 +1,30 @@
+name: Publish reviewed TBT 1.0.12
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/1.0.12/**
+      - .github/workflows/release-1.0.12.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'ch0iiih/HMG_Phone_Projection_TBT' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the exact reviewed commit
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          git init .
+          git remote add origin https://github.com/ch0iiih/HMG_Phone_Projection_TBT.git
+          git fetch --depth=1 origin "$RELEASE_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Verify signature, source consistency and prepare assets
+        run: python3 tools/prepare_release_assets.py
+      - name: Publish verified assets and release notes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/publish_release.py

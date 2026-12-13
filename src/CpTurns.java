@@ -369,15 +369,17 @@ final class CpTurns {
         Dipo.log("CarPlay: lane detail inputStatus=" + receivedStatus
                 + " angles=" + java.util.Arrays.toString(angles)
                 + " highlightedAngles=" + java.util.Arrays.toString(highlight)
-                + " inputFields=" + inputFields(g)
+                + " inputFields=" + inputFields(g, true)
                 + " partColors=" + encoded[0]
                 + " glyphParts=" + java.util.Arrays.toString(java.util.Arrays.copyOfRange(encoded, 1, 4)));
         return encoded;
     }
 
     /** Preserve lane ID / optional fields too, without guessing pocket-lane semantics. */
-    static String inputFields(Iap2NotiMsg.Iap2ObjGroup group) {
+    static String inputFields(Iap2NotiMsg.Iap2ObjGroup group) { return inputFields(group, false); }
+    private static String inputFields(Iap2NotiMsg.Iap2ObjGroup group, boolean lane) {
         StringBuilder out = new StringBuilder();
+        boolean raw=false;
         for (int k = 0; group != null && k < group.getItemCnt() && k < 24; k++) {
             Iap2NotiMsg.Iap2ObjItem item = group.getObjItem(k);
             if (item == null) continue;
@@ -386,6 +388,8 @@ final class CpTurns {
                     .append("/count=").append(item.getItemObjCount());
             if (type == 1 || type == 2 || type == 5 || type == 6 || type == 8 || type == 9) {
                 int[] values = item.getItemIntArray();
+                if(item.getItemId()==254){raw=true;out.append("/wireHex=").append(LaneWire.hex(values));continue;}
+                if(item.getItemId()==253)out.append("/rawOmitted=true");
                 if (values != null) out.append("/values=").append(java.util.Arrays.toString(
                         java.util.Arrays.copyOf(values, Math.min(values.length, 16))));
             } else if (type == 10) {
@@ -396,6 +400,7 @@ final class CpTurns {
                 }
             }
         }
+        if(lane&&!raw)out.append(" wireRaw=unavailable");
         return out.toString();
     }
 
@@ -620,7 +625,7 @@ final class CpTurns {
                 + x.facilityTrace() + " next=" + (next == null ? "missing"
                         : next.type + "/" + next.exit + "/" + next.distance + next.facilityTrace());
         if (!trace.equals(lastTurnTrace)) {
-            Dipo.log("CarPlay 1.0.5 turn " + trace);
+            Dipo.log("CarPlay 1.0.12 turn " + trace);
             lastTurnTrace = trace;
         }
         // Publish the name after the display frame below; some clusters gate names by display type.
@@ -713,21 +718,31 @@ final class CpTurns {
         sendAhead(id, list);
     }
 
-    static int maneuverIcon(Maneuver x, int state) {
-        // Some apps send the roundabout maneuver type but omit junction/angle.
-        // Keep text and distance live; an absent exit must not imply straight.
-        if (x.type == 6 || x.type == 7) {
-            return x.hasExit ? roundaboutAngleIcon(x.exit, x.side) : 64;
+    private static boolean roundaboutTurnType(int type) {
+        if (type >= 28 && type <= 53) return true;
+        switch (type) {
+            case 0: case 1: case 2: case 3: case 4: case 6: case 7:
+            case 8: case 9: case 13: case 14: case 18: case 19:
+            case 20: case 21: case 22: case 23: case 26: return true;
+            default: return false;
         }
-        if (x.type == 11) return 64; // route start, no directional instruction
+    }
+
+    static int maneuverIcon(Maneuver x, int state) {
+        // Explicit rotary topology also accompanies keep-left/right and end-of-road
+        // maneuvers. Route every supported turn kind through the angle fallback.
+        boolean rotary = x.type == 6 || x.type == 7
+                || (x.junction == 1 && roundaboutTurnType(x.type));
+        if (rotary) {
+            // An omitted angle must never silently become a straight exit.
+            if (!x.hasExit) return 64;
+            int known = icon(x.type, x.side, x.junction, x.exit, state);
+            if (known >= 96 && known <= 107) return known;
+            return roundaboutAngleIcon(x.exit, x.side);
+        }
+        if (x.type == 11) return 64;
         int facility = facilityIcon(x);
-        if (facility != 0) return facility;
-        int icon = icon(x.type, x.side, x.junction, x.exit, state);
-        if (icon != 0 || !x.hasExit || x.junction != 1 || x.side != 0) return icon;
-        // Some apps describe the roundabout with the junction and angle alone.
-        if (!(x.type == 0 || x.type == 1 || x.type == 2 || x.type == 3 || x.type == 6 || x.type == 7
-                || x.type == 19 || (x.type >= 28 && x.type <= 46))) return 0;
-        return roundaboutAngleIcon(x.exit, x.side);
+        return facility != 0 ? facility : icon(x.type, x.side, x.junction, x.exit, state);
     }
 
     static int roundaboutAngleIcon(int angle, int side) {
@@ -944,10 +959,14 @@ final class CpTurns {
     private Runnable tripOutput;
     private long distanceLeaseRenewAt;
 
+    private boolean turnLeaseWriteFailed;
+
     private void setTurnLease(long until) {
         try {
-            Settings.Global.putLong(context.getContentResolver(),
+            boolean written = Settings.Global.putLong(context.getContentResolver(),
                     "hmgapi_lx2pe_carplay_turn_until", until);
+            if (!written && !turnLeaseWriteFailed) Dipo.log("CarPlay: turn lease write failed");
+            turnLeaseWriteFailed = !written;
         } catch (RuntimeException e) {
             Dipo.error("CarPlay turn lease", e);
         }
@@ -976,7 +995,7 @@ final class CpTurns {
             if (!showingGuidance || tripOutput == null) return;
             tripOutput.run();
             if (!tripRefreshLogged) {
-                Dipo.log("CarPlay 1.0.5 trip refresh running");
+                Dipo.log("CarPlay 1.0.12 trip refresh running");
                 tripRefreshLogged = true;
             }
             Dipo.turnsHandler.postDelayed(this, 750);
@@ -1061,7 +1080,7 @@ final class CpTurns {
                         arrivalType, arrivalFormat, 0f, -1, 0);
             }
         };
-        Dipo.log("CarPlay 1.0.5 trip distance=" + distance + " distanceErr=0 unit=" + distanceUnit);
+        Dipo.log("CarPlay 1.0.12 trip distance=" + distance + " distanceErr=0 unit=" + distanceUnit);
         tripOutput.run();
         Dipo.turnsHandler.removeCallbacks(refreshTrip);
         Dipo.turnsHandler.postDelayed(refreshTrip, 750);
@@ -1174,6 +1193,8 @@ final class CpTurns {
         void read(int id, Iap2NotiMsg msg) {
             Iap2NotiMsg.Iap2ObjGroup g = msg == null ? null : msg.getItemGroup();
             if (g == null) return;
+            int previous = list == null || list.length == 0 ? -1 : list[0];
+            boolean numberReceived = false, textReceived = false;
             for (int k = 0; k < g.getItemCnt(); k++) {
                 Iap2NotiMsg.Iap2ObjItem it = g.getObjItem(k);
                 int item = it.getItemId(), n = it.getItemObjCount();
@@ -1204,6 +1225,7 @@ final class CpTurns {
                         else if (item == 10) {
                             distNext = v[0];
                             hasNextDistance = true;
+                            numberReceived = true;
                         }
                         break;
                     }
@@ -1241,13 +1263,25 @@ final class CpTurns {
                             case 3: road = v[0]; break;
                             case 4: destination = v[0]; break;
                             case 8: distLeftStr = v[0]; break;
-                            case 11: nextStr = v[0]; break;
+                            case 11: nextStr = v[0]; textReceived = true; break;
                             case 19: sourceName = v[0]; break;
                         }
                         break;
                     }
                 }
             }
+            int selected = list == null || list.length == 0 ? -1 : list[0];
+            boolean changed = previous != selected;
+            // A list-only update must not attach the previous turn's countdown
+            // to the new maneuver (e.g. rest area 9m -> toll gate 22km).
+            // Apply after the entire packet, so field order cannot affect ownership.
+            if (!textReceived && (changed || numberReceived)) nextStr = "";
+            if (changed && !numberReceived) {
+                hasNextDistance = false;
+                distNext = 0;
+            }
+            if (changed) Dipo.log("CarPlay: current maneuver changed " + previous + "->" + selected
+                    + " distanceNumber=" + numberReceived + " distanceText=" + textReceived);
             if (list != null) {
                 listCountAtSelection = list == null ? 0 : count;
             }

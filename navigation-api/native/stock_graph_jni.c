@@ -40,7 +40,7 @@ JNIEXPORT jstring JNICALL Java_hmgapi_mods_projection_StockGraphNative_resolutio
 
 JNIEXPORT jlongArray JNICALL Java_hmgapi_mods_projection_StockGraphNative_queryGeometry(JNIEnv *env,jclass cls,jlongArray road) {
  (void)cls;
- jlong input[71],values[5+9*15];zero(values,sizeof(values));values[0]=4;values[1]=-32;
+ jlong input[71],values[5+9*17];zero(values,sizeof(values));values[0]=7;values[1]=-32;
  jsize size=road?(*env)->GetArrayLength(env,road):0;int rows=0;
  if(size>=7 && size<=71 && engine_range_count>0 && engine_bias) {
   (*env)->GetLongArrayRegion(env,road,0,size,input);if((*env)->ExceptionCheck(env))return 0;
@@ -59,14 +59,15 @@ JNIEXPORT jlongArray JNICALL Java_hmgapi_mods_projection_StockGraphNative_queryG
      u64 parcel=(u64)(i==0?input[1]:(jlong)incident[i-1].parcel);
      u64 link=(u64)(i==0?input[2]:(jlong)incident[i-1].link);
      stock_geometry_read(&a,&g,parcel,link,&row);
-     int at=5+i*15;values[at]=row.parcel;values[at+1]=row.link;values[at+2]=row.status;
+     int at=5+i*17;values[at]=row.parcel;values[at+1]=row.link;values[at+2]=row.status;
      values[at+3]=row.length;values[at+4]=row.point_count;
      for(int j=0;j<4;j++){values[at+5+j*2]=row.points[j].x;values[at+6+j*2]=row.points[j].y;}
      values[at+13]=row.overpass;values[at+14]=row.underpass;
+     values[at+15]=row.car_only;values[at+16]=row.car_only_connection;
     }
    }
   }
  }
- int count=5+rows*15;jlongArray result=(*env)->NewLongArray(env,count);
+ int count=5+rows*17;jlongArray result=(*env)->NewLongArray(env,count);
  if(result)(*env)->SetLongArrayRegion(env,result,0,count,values);return result;
 }

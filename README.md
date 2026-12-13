@@ -1,19 +1,17 @@
-# HMG Phone Projection TBT 1.0.5
+# HMG Phone Projection TBT 1.0.12
 
-[English](README.en.md) · [다운로드](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/releases/tag/v1.0.5) · [호환성](COMPATIBILITY.md) · [Wiki](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki)
+[English](README.en.md) · [다운로드](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/releases/tag/v1.0.12) · [호환성](COMPATIBILITY.md) · [Wiki](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki)
 
 Hyundai/Kia Gen5W에서 CarPlay·Android Auto 내비게이션 안내를 계기판과 HUD로 전달하는 HMG-API 모드입니다. 현재·다음 방향, 거리, 도로명, 목적지와 앱이 제공하는 차선 안내를 처리합니다. 순정 지도 정보를 이용하는 교차로 확대 안내는 선택 가능한 시험 기능입니다.
 
-## 1.0.5 변경 사항
+## 1.0.12 변경 사항
 
-- **AA 카메라·임시 안내 혼입 보완:** 경로와 맞지 않는 짧은 거리가 방향 없는 안내에 섞여도 기존 회전 아이콘·거리를 유지하도록 보완했습니다.
-- **교차로 진입점 보완:** 완전히 관측된 작은 교차로에서 내부 연결이 진입 도로로 선택된 경우, 실제 외부 진입 도로와 거리를 다시 맞춥니다.
-- **빈 회전교차로 확대 방지:** 도로 가지를 확보하지 못하면 빈 원형 대신 일반 회전교차로 안내를 유지합니다.
-- **요금소 상태 재전송:** 이름·거리 막대가 같아도 요금소 상태를 다시 적용하도록 보완했습니다.
-- **도착 시간 선택:** 12시간·24시간·차량 시간 설정 중 선택할 수 있습니다.
-- **CN7 PE 시험 기능 삭제:** 1.0.4의 계기판 시작 신호 보완 시험 옵션과 관련 코드를 제거했습니다.
+- 여러 차선 메시지가 진단 데이터 때문에 누락되는 경로를 수정하고, 원본 기록을 표시 버퍼 밖으로 분리했습니다.
+- 차선 초기화 상태·원본 진단·최종 전송 기록으로 수신과 출력을 구분할 수 있습니다.
+- 1.0.6 이후의 짧은 TBT 소실 방지, 지도 속성 기반 진출로 분류, 회전교차로 심볼 분기, 현재/다음 안내의 거리 혼입 수정도 포함합니다.
+- **차선 수신 수정의 1.0.12 실차 재확인은 남아 있습니다.** 확대 안내도 계속 선택 가능한 시험 기능입니다.
 
-[전체 변경 이력](CHANGELOG.md) · [1.0.5 릴리즈 설명](RELEASE-v1.0.5.md)
+[1.0.6~1.0.12 전체 변경 이력](CHANGELOG.md) · [1.0.12 릴리즈 설명](RELEASE-v1.0.12.md)
 
 ## 설치와 업데이트
 
@@ -21,12 +19,12 @@ HMG-API 1.0.2 이상 및 차량에 맞는 맵이 필요합니다. `Hooks on (map
 
 | 용도 | 파일 및 방법 |
 | --- | --- |
-| 기존 설치 업데이트 | `phone-projection-tbt-1.0.5.zip`을 풀지 않고 USB `HMGAPI/updates/`에 넣어 주세요. |
-| 처음 설치 | `phone-projection-tbt-1.0.5-usb-install.zip`을 풀고, `NEMESIS.data`와 안쪽 애플리케이션 ZIP을 USB 최상위에 함께 넣어 주세요. 안쪽 ZIP은 풀지 마세요. |
-| NEMESIS 애플리케이션 패키지 | `phone-projection-tbt-1.0.5-nemesis-package.zip` |
-| 공개 소스 / 무결성 확인 | `phone-projection-tbt-1.0.5-source.zip` / `phone-projection-tbt-1.0.5-SHA256SUMS.txt` |
+| 기존 설치 업데이트 | `phone-projection-tbt-1.0.12.zip`을 풀지 않고 USB `HMGAPI/updates/`에 넣어 주세요. |
+| 처음 설치 | `phone-projection-tbt-1.0.12-usb-install.zip`을 풀고, `NEMESIS.data`와 안쪽 애플리케이션 ZIP을 USB 최상위에 함께 넣어 주세요. 안쪽 ZIP은 풀지 마세요. |
+| NEMESIS 애플리케이션 패키지 | `phone-projection-tbt-1.0.12-nemesis-package.zip` |
+| 공개 소스 / 무결성 확인 | `phone-projection-tbt-1.0.12-source.zip` / `phone-projection-tbt-1.0.12-SHA256SUMS.txt` |
 
-[릴리즈 다운로드](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/releases/tag/v1.0.5)에서 받아 적용·재시작해 주세요. Korea Projection 등을 함께 사용하면 중복 TBT 전송 기능은 꺼 주세요. [자세한 설치 안내](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki/Installation)
+[릴리즈 다운로드](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/releases/tag/v1.0.12)에서 받아 적용·재시작해 주세요. Korea Projection 등을 함께 사용하면 중복 TBT 전송 기능은 꺼 주세요. [자세한 설치 안내](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki/Installation)
 
 ## 설정
 
@@ -42,7 +40,7 @@ HMG-API 1.0.2 이상 및 차량에 맞는 맵이 필요합니다. `Hooks on (map
 
 [차량별 확인 범위](COMPATIBILITY.md)에 사용자 확인과 남은 검증 항목을 구분했습니다. K8 GL3 HEV의 AA 계기판 확대·HUD 표시 제보를 추가했습니다. 일반 릴리즈가 모든 차종·앱·확대 도형의 검증 완료를 뜻하지는 않습니다.
 
-1.0.5는 39개 Java·10개 Python 시험과 실제 입력 재생, D8·서명·ZIP 검증을 통과했습니다. 실차 재검증은 별도입니다.
+1.0.12는 Java 44개·Python 13개 및 ARM 단일/다차선 변환 재현 검사를 통과했습니다. D8·서명·ZIP·생성 레이아웃도 검증했습니다. 호스트 검사는 실차 화면 검증을 대신하지 않습니다.
 
 ## 로그와 소스
 
