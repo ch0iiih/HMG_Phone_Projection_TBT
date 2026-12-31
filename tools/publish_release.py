@@ -1,7 +1,7 @@
 """Publish reviewed release assets using only this repository's GitHub Actions token."""
 from pathlib import Path
 import hashlib,json,os,urllib.request,urllib.error,urllib.parse
-repo='ch0iiih/HMG_Phone_Projection_TBT';version='1.0.12';tag='v'+version
+repo='ch0iiih/HMG_Phone_Projection_TBT';version='1.0.19';tag='v'+version
 assert os.environ.get('GITHUB_REPOSITORY')==repo
 assert os.environ.get('GITHUB_REF')=='refs/heads/main'
 token=os.environ['GITHUB_TOKEN'];sha=os.environ['GITHUB_SHA'];root=Path(__file__).resolve().parents[1]

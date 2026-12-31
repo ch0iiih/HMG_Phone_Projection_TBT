@@ -1,4 +1,4 @@
-# Building Phone Projection TBT 1.0.12
+# Building Phone Projection TBT 1.0.19
 
 Requires JDK 11+ (Java 8 bytecode target), Android API 19 android.jar, Android SDK d8, zip, and the HMG-API source tree. HMG-API is available at https://github.com/Open-HMG/HMG-API. The build expects its core/runtime/java and core/runtime/stubs directories. Release build checked against commit `9b57914818e93cf62887349b60dacbca83396bfe` (1.0.2 runtime).
 
@@ -26,11 +26,11 @@ The output is navigation-api/native/libstockgraph.so. The build uses the tested 
 
 ## Tests
 
-Java regression tests are under tests/. Compile against the app classes, Android API 19, runtime and source stubs. Run each package-qualified test main; NativePayloadTest takes native/prebuilt/libstockgraph.so as its argument. CompoundLoaderTest expects classes/ and tests/ output directories as siblings. Python tests exercise callback replay and exporter behavior with temporary data. They use build-112/classes, runtime/, stubs/ and android.jar plus the public root scripts, recipes/ and native/prebuilt helper. No private vehicle logs are required for the default test cases.
+Java regression tests are under tests/. Compile against the app classes, Android API 19, runtime and source stubs. Run each package-qualified test main; NativePayloadTest takes native/prebuilt/libstockgraph.so as its argument. CompoundLoaderTest expects classes/ and tests/ output directories as siblings. Python tests exercise callback replay and exporter behavior with temporary data. They use build-119/classes, runtime/, stubs/ and android.jar plus the public root scripts, recipes/ and native/prebuilt helper. No private vehicle logs are required for the default test cases.
 
 ## Installer
 
-The standard ZIP is the signed HMG-API update. A NEMESIS application wrapper includes this intact ZIP and the reviewed install/uninstall scripts from installer/. Build it with `python3 tools/build_application_package.py dist/phone-projection-tbt-1.0.12.zip dist/phone-projection-tbt-1.0.12-nemesis-package.zip`. tools/build_usb_installer.py wraps that application package in a separate type=install USB descriptor. Do not put an application descriptor directly at the USB root.
+Build the log helper with native/log-copy/build.sh and Zig if needed. The standard ZIP is the signed HMG-API update. A NEMESIS application wrapper includes this intact ZIP and the reviewed install/uninstall scripts from installer/. Build it with `python3 tools/build_application_package.py dist/phone-projection-tbt-1.0.19.zip dist/phone-projection-tbt-1.0.19-nemesis-package.zip`. tools/build_usb_installer.py wraps that application package in a separate type=install USB descriptor. Do not put an application descriptor directly at the USB root.
 
 All release ZIPs use stored entries for compatibility with the target ZIP reader. Verify the HMG-API signature and ZIP CRCs after packaging. Keep signing keys, raw captures and stock binaries out of source archives.
 
@@ -42,6 +42,8 @@ Python ARM replay tests use `unicorn` and `pyelftools`. `tests/native/lane_wire_
 
 ## Release packaging
 
-The already signed update in `release/1.0.12` is identical to the 1.0.12 vehicle-test ZIP (only its download name differs). `tools/prepare_release_assets.py` verifies its ECDSA signature, pinned signer, file manifest and consistency with public configuration/recipes/prebuilt helper before creating NEMESIS, USB and source archives plus SHA256SUMS. This step needs OpenSSL, Python, Git and zip-compatible standard-library support; it never needs the author's private key.
+The already signed update in `release/1.0.19` is the release payload. `tools/prepare_release_assets.py` verifies its ECDSA signature, pinned signer, file manifest and consistency with public configuration/recipes/prebuilt helper before creating NEMESIS, USB and source archives plus SHA256SUMS. This step needs OpenSSL, Python, Git and zip-compatible standard-library support; it never needs the author's private key.
 
 The version-specific GitHub workflow publishes only these reviewed assets and the release notes. It runs when its signed payload is updated on main, or by manual dispatch, using a repository-scoped `GITHUB_TOKEN` with contents write permission. No signing or vehicle credentials are required in CI.
+
+The optional unit command policy test uses the GPL-3.0 host checker from [Chunwol/gen5w-kr](https://github.com/Chunwol/gen5w-kr/tree/414404ef62cd8b2b5accdab6b0df7897152174ff/tests). Set GEN5W_TESTS to the directory containing gen5w_unit_commands.py and unit/{commands,policy}.txt from that revision.

@@ -7,6 +7,12 @@ public final class MapJunctionDisplayTest {
   return d.apply(t,n,c,now,m,400,127,37);
  }
  public static void main(String[] args) {
+  MapJunctionDisplay ramp=new MapJunctionDisplay();
+  float[] early={13,5,45,300,0,0,0,80,0}, finalFork={13,3,22.5f,300,0,0,0,80,0};
+  ok(apply(ramp,"entry",A,early,1000,300)==null);
+  ok(apply(ramp,"entry",A,finalFork,1450,295)==null);
+  ok(apply(ramp,"entry",A,finalFork,1850,290)[2]==22.5f);
+  ok(apply(ramp,"entry",A,early,2100,280)[2]==22.5f);
   MapJunctionDisplay d=new MapJunctionDisplay();
   ok(apply(d,"turnA",A,f,1000,300)==null);
   ok(apply(d,"turnA",A,f,1450,290)!=null);

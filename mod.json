@@ -1,7 +1,7 @@
 {
   "id": "wired-carplay-tbt-lx2pe",
   "name": "Phone Projection TBT",
-  "version": "1.0.12",
+  "version": "1.0.19",
   "hmgapi": ">=1.0.2",
   "authors": [
     "Local build"
@@ -33,7 +33,8 @@
     }
   },
   "usb": [
-    "TBT-LOGS"
+    "TBT-LOGS",
+    "TBT-RECOVERY-LOGS"
   ],
   "services": [
     {
@@ -46,6 +47,13 @@
     {
       "name": "api-result-export",
       "script": "export-api-result.sh",
+      "user": "root",
+      "start": "android",
+      "restart": true
+    },
+    {
+      "name": "diagnostic-recovery",
+      "script": "export-recovery.sh",
       "user": "root",
       "start": "android",
       "restart": true

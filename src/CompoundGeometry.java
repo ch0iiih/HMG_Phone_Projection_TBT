@@ -68,12 +68,50 @@ public class CompoundGeometry {
   if(area<2||area>(g.kind==1?90000:1200)){lastReason="cycle-area-outside-bound";return null;}
   lastReason="unique-cycle";return chosen;
  }
+ /** Reject splitter islands, block detours, chords and grade changes.
+  * Use the bounding box centre so uneven spacing of exit pairs does not bias it. */
+ public static boolean radial(Graph g,Set<String> ring){
+  if(ring.size()<4)return false;
+  Set<String> vertices=new HashSet<String>();
+  long x0=Long.MAX_VALUE,y0=x0,x1=Long.MIN_VALUE,y1=x1;
+  for(String id:ring){
+   Edge e=g.edges.get(id);if(e.raw[13]!=0||e.raw[14]!=0)return false;
+   vertices.add(e.a);vertices.add(e.b);
+   for(int i=5;i<=11;i+=6){
+    x0=Math.min(x0,e.raw[i]);x1=Math.max(x1,e.raw[i]);
+    y0=Math.min(y0,e.raw[i+1]);y1=Math.max(y1,e.raw[i+1]);
+   }
+  }
+  long cx=(x0+x1)/2,cy=(y0+y1)/2;
+  // Each link must trace the perimeter. A long chord through the centre
+  // usually belongs to an adjacent splitter or block, not the traffic circle.
+  HashSet<String> incoming=new HashSet<String>();
+  for(String id:ring){
+   Edge e=g.edges.get(id);long[] r=e.raw;
+   double ax=dx(cx,r[5],cy/360000.0),ay=dy(cy,r[6]);
+   double bx=dx(cx,r[11],cy/360000.0),by=dy(cy,r[12]);
+   double step=Math.atan2(ax*by-ay*bx,ax*bx+ay*by);
+   if(Math.abs(step)>Math.toRadians(115)||step==0||!incoming.add(step>0?e.b:e.a))return false;
+  }
+  double min=Double.MAX_VALUE,max=0;
+  int arms=0;
+  for(String n:vertices){
+   List<Edge> links=g.at(n);long[] p=links.get(0).point(n);
+   double radius=Math.hypot(dx(cx,p[0],cy/360000.0),dy(cy,p[1]));
+   min=Math.min(min,radius);max=Math.max(max,radius);
+   for(Edge e:links)if(!ring.contains(e.id)){
+    if(vertices.contains(e.other(n)))return false;
+    arms++;
+   }
+  }
+  return arms>=3 && min>=3 && max<=min*1.65;
+ }
  static void walk(Graph g,String at,String previous,List<String> path,Set<String> visited,List<Set<String>> found,Set<String> signatures,int[] budget){
   if(++budget[0]>2048||found.size()>1||path.size()>=(g.kind==1?20:4))return;
   for(Edge e:g.at(at)){
    if(e.id.equals(previous)||e.id.equals(g.incoming))continue;String next=e.other(at);
    if(!g.queried.contains(next))continue;
-   if(next.equals(g.root)&&path.size()>=2){TreeSet<String> set=new TreeSet<String>(path);set.add(e.id);String key=set.toString();if(signatures.add(key))found.add(set);continue;}
+   if(next.equals(g.root)&&path.size()>=2){TreeSet<String> set=new TreeSet<String>(path);set.add(e.id);String key=set.toString();if(signatures.add(key)&&(g.kind!=1||radial(g,set)))found.add(set);continue;}
    if(visited.contains(next))continue;visited.add(next);path.add(e.id);walk(g,next,e.id,path,visited,found,signatures,budget);path.remove(path.size()-1);visited.remove(next);
   }
  }

@@ -29,12 +29,31 @@ public final class CompoundRoadGraphTest {
   }
   return f;
  }
+ public static long[] splitterSample(){
+  Fixture f=fixture(1);
+  long[] arm=f.roads.get(7);
+  arm[7]=X-110;arm[8]=Y+160;arm[4]=3;
+  return CompoundRoadGraph.expand(StockMapLookahead.frame(f.node(f.roads.get(0),1),120,77),1,f);
+ }
+ public static long[] slipSample(){
+  Fixture f=fixture(0);
+  f.roads.set(2,row(3,0,50,50,40,13));
+  f.roads.set(3,row(4,50,40,0,0,18));
+  f.roads.set(5,row(6,50,40,1000,40,240));
+  return CompoundRoadGraph.expand(StockMapLookahead.frame(f.node(f.roads.get(0),1),120,77),0,f);
+ }
  public static long[] sample(int kind){Fixture f=fixture(kind);return CompoundRoadGraph.expand(StockMapLookahead.frame(f.node(f.roads.get(0),1),120,77),kind==1?1:0,f);}
  static void ok(boolean b){if(!b)throw new AssertionError(CompoundRoadGraph.lastReason);}
  public static void main(String[] args)throws Exception{
   for(int kind:new int[]{0,1,2}){long[] a=sample(kind);ok(a!=null&&a[0]==6&&a[6]==77);CompoundRoadGraph.Graph g=CompoundRoadGraph.decode(a);ok(g!=null&&CompoundRoadGraph.cycle(g)!=null);ok(StockRoadGeometry.decode(a)!=null);
    for(int n=0;n<a.length;n++)ok(CompoundRoadGraph.decode(Arrays.copyOf(a,n))==null);
   }
+  // Short side links extending beyond a ring must not consume the entire search.
+  Fixture urban=fixture(1);
+  urban.roads.set(5,row(6,100,100,180,100,24));
+  for(int j=0;j<35;j++)urban.roads.add(row(20+j,180+j*5,100,185+j*5,100,2));
+  long[] urbanFrame=CompoundRoadGraph.expand(StockMapLookahead.frame(urban.node(urban.roads.get(0),1),120,77),1,urban);
+  ok(urbanFrame!=null && urban.reads<10);
   Fixture entry=fixture(1);
   long[] entrance=StockMapLookahead.find(entry.node(entry.roads.get(0),1),1,127,37-.001,238,77,1,entry);
   ok(entrance!=null&&entrance[0]==6&&entrance[10]==1&&entry.reads<28);

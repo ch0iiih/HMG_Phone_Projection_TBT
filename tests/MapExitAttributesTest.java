@@ -10,6 +10,9 @@ public final class MapExitAttributesTest {
  static float[] draw(long[] in,long[] main,long[] ramp,int type,int exit){return draw(data(in,main,ramp),type,exit,77,1100);}
  public static void main(String[] args){
   long[] in=road(1,X,Y-324,X,Y,1,0),main=road(2,X,Y,X,Y+324,1,0),right=road(3,X,Y,X+405,Y+324,1,1),left=road(4,X,Y,X-405,Y+324,1,1);
+  float[] entry=draw(in,main,right,53,45);
+  ok(entry!=null&&entry[0]==13&&entry[2]==45);
+  ok(draw(in,main,right,52,-45)==null);
   float[] f=draw(in,main,right,2,45);ok(f!=null&&f[0]==17&&f[2]==90&&f[1]==0);
   f=draw(in,main,left,1,-45);ok(f!=null&&f[0]==18&&f[2]==270&&f[1]==0);
   right[16]=0;f=draw(in,main,right,2,45);ok(f!=null&&f[0]==13);right[16]=1;

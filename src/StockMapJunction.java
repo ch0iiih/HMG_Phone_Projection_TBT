@@ -54,13 +54,14 @@ public final class StockMapJunction {
     DIAGNOSTIC.set(CompoundJunction.reason);if(frame!=null)NODE.set(CompoundJunction.node);return frame;
    }catch(IllegalArgumentException error){return reject("malformed-compound-snapshot");}
   }
-  if(junction!=0)return reject("rotary-physical-graph-unavailable");
+  if(junction!=0||type==6||type==7)return reject("rotary-physical-graph-unavailable");
   // Normal intersection maneuvers only. Grade changes, ramps and roundabouts retain their own icons.
   boolean ramp=type==8||type==9||type==22||type==23||type==52||type==53;
-  boolean left=type==1||type==20||type==47||type==22||type==52||(ramp&&hasExit&&exit<0);
-  boolean right=type==2||type==21||type==48||type==23||type==53||(ramp&&hasExit&&exit>0);
+  boolean keep=type==13||type==14;
+  boolean left=type==13||type==1||type==20||type==47||type==22||type==52||(ramp&&hasExit&&exit<0);
+  boolean right=type==14||type==2||type==21||type==48||type==23||type==53||(ramp&&hasExit&&exit>0);
   if(!left&&!right&&type!=3)return reject("maneuver-type");
-  double requested=hasExit?exit:left?(ramp?-45:-90):right?(ramp?45:90):0;
+  double requested=hasExit?exit:keep?(left?-30:30):left?(ramp?-45:-90):right?(ramp?45:90):0;
   if(requested< -180 || requested>180 || (left&&requested>=0)||(right&&requested<=0)||(type==3&&Math.abs(requested)>22))return reject("phone-angle-conflict");
   try {
    String[] fields=encoded.split(",");if(fields.length<4)return reject("snapshot-format");
@@ -99,7 +100,7 @@ public final class StockMapJunction {
     if(same(current[approachPoint],current[approachPoint+1],x,y))continue;
     double approach=bearing(x-current[approachPoint],y-current[approachPoint+1],nodeLat);
     if(!forward && Math.abs(angle(heading-approach))>75){DIAGNOSTIC.set("incoming-road-heading-mismatch");continue;}
-    float[] grade=gradeFrame(rows,current,x,y,approach,requested,hasExit,left,right,meters,threshold);
+    float[] grade=ramp?null:gradeFrame(rows,current,x,y,approach,requested,hasExit,left,right,meters,threshold);
     if(grade!=null){
      if(result!=null)return reject("ambiguous-endpoints");
      result=grade;NODE.set(current[0]+":"+x+":"+y);continue;
@@ -124,12 +125,18 @@ public final class StockMapJunction {
      if(error<best){second=best;best=error;selected=PhoneJunction.displayAngle(bit);selectedRoad=r;}else if(error<second)second=error;
     }
     if(overlapping){DIAGNOSTIC.set("road-arms-overlap-display-sector");continue;}
-    if(count<3||roads==0||best>(hasExit?30:60)||second-best<15||(!hasExit&&(left||right)&&coarseChoices!=1)){
+    if(count<3||roads==0||best>(keep?22:hasExit?30:60)||second-best<15||(!hasExit&&(left||right)&&coarseChoices!=1)){
      DIAGNOSTIC.set("no-unambiguous-turn-branch");continue;
     }
     int bar=PhoneJunction.barLevel(meters,threshold);
     float[] candidate={13,roads,(float)((selected+360)%360),meters,0,0,0,bar,0};
-    float[] mapExit=forward?MapRoadAttributes.exit(rows,current,selectedRoad,x,y,approach,selected,meters,threshold):null;
+    // A phone entry is never a factory highway exit, even if one map link
+    // is marked as a connector. Accept only a forward fork on the correct side.
+    boolean entry=type==9||type==52||type==53;
+    if(entry && !RampEnlargement.entryFork(type,exit,roads,selected)){
+     DIAGNOSTIC.set("entry-fork-conflict");continue;
+    }
+    float[] mapExit=forward&&!entry?MapRoadAttributes.exit(rows,current,selectedRoad,x,y,approach,selected,meters,threshold):null;
     if(mapExit!=null)candidate=mapExit;
     if(result!=null)return reject("ambiguous-endpoints"); // Ambiguous endpoints must not draw a guessed junction.
     result=candidate;NODE.set(current[0]+":"+x+":"+y);

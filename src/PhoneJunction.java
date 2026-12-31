@@ -45,6 +45,7 @@ final class PhoneJunction {
   if(!left && !right && type!=3)return null;
   if((left && exit>=0)||(right && exit<=0)||(type==3 && Math.abs(exit)>22))return null;
   int roads=roadBit(exit);
+  if(roads==0)return null;
   for(int angle:angles) {
    if(angle < -180 || angle > 180)return null;
    roads|=roadBit(angle);

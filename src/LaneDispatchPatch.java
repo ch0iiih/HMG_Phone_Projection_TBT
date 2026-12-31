@@ -30,7 +30,7 @@ final class LaneDispatchPatch {
         try {
             java.io.File target=new java.io.File(context.getFilesDir(),"hmgapi-lane-patch-status.txt");
             java.io.File temp=new java.io.File(target.getPath()+".part");
-            String text="runtime=1.0.12\nboot="+ClusterTheme.boot()+"\nelapsed="
+            String text="runtime=1.0.19\nboot="+ClusterTheme.boot()+"\nelapsed="
                     +android.os.SystemClock.elapsedRealtime()+"\nphase="+phase+"\ndetail="+detail+"\n";
             try(java.io.FileOutputStream out=new java.io.FileOutputStream(temp)){out.write(text.getBytes("UTF-8"));}
             if(!temp.renameTo(target))temp.delete();

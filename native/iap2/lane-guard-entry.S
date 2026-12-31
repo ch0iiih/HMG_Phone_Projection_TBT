@@ -99,11 +99,12 @@ lane_trace_log_hex:
     str r4, [sp]
     mov r3, r1
     movs r0, #4
-    adr.w r1, guard_tag
+    adr.w r1, lane_wire_tag
     adr.w r2, lane_wire_message
     blx r12
     add sp, #8
 trace_return:
     pop {r4, pc}
+lane_wire_tag: .asciz "HMG-TBT-LANE"
 lane_wire_message: .asciz "[wired-carplay-tbt-lx2pe] TBT lane wire bytes=%u hex=%s"
 .p2align 2

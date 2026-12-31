@@ -1,27 +1,23 @@
-# HMG Phone Projection TBT 1.0.12
+# HMG Phone Projection TBT 1.0.19
 
-[한국어](README.md) · [Download](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/releases/tag/v1.0.12) · [Compatibility](COMPATIBILITY.md) · [Wiki](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki)
+[한국어](README.md) · [Download](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/releases/tag/v1.0.19) · [Compatibility](COMPATIBILITY.md) · [Wiki](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki)
 
 An HMG-API mod that forwards CarPlay and Android Auto navigation to Hyundai/Kia Gen5W instrument clusters and HUDs: current/upcoming turns, distances, road and destination names, and supplied lane guidance. Stock-map junction enlargement is an optional experimental feature.
 
-## Changes since 1.0.5
+## Junction guidance
 
-- Prevent raw diagnostics from consuming later lane groups' display buffer space.
-- Repair native lane initialization and synchronize runtime offsets with the built patch.
-- Add stock-link-attribute exit classification and complete supported rotary angle fallbacks.
-- Keep old countdown values from leaking into a new maneuver or flashing toll enlargement.
-- Add bounded raw-wire and final lane transport diagnostics.
+The renderer checks for connected right-turn slip roads, distinguishes entry ramps from exits and uses measured roundabout arm positions. Enlargement remains experimental. Vehicle validation is pending.
 
-[Full 1.0.6–1.0.12 history](CHANGELOG.md) · [Release notes](RELEASE-v1.0.12.md). Vehicle confirmation of the latest lane fix is pending; enlargement remains optional and experimental.
+[Changelog](CHANGELOG.md) · [Release notes](RELEASE-v1.0.19.md)
 
 ## Installation
 
 Requires HMG-API >=1.0.2, a matching vehicle map, and `Hooks on (map checked)`.
 
-- Existing installation: place `phone-projection-tbt-1.0.12.zip` unopened in USB `HMGAPI/updates/`, apply and restart.
-- First installation: extract `phone-projection-tbt-1.0.12-usb-install.zip`; put `NEMESIS.data` and its inner application ZIP at the USB root. Do not extract the inner ZIP.
-- NEMESIS application: `phone-projection-tbt-1.0.12-nemesis-package.zip`.
-- Source/checksums: `phone-projection-tbt-1.0.12-source.zip` and `phone-projection-tbt-1.0.12-SHA256SUMS.txt`.
+- Existing installation: place `phone-projection-tbt-1.0.19.zip` unopened in USB `HMGAPI/updates/`, apply and restart.
+- First installation: extract `phone-projection-tbt-1.0.19-usb-install.zip`; put `NEMESIS.data` and its inner application ZIP at the USB root. Do not extract the inner ZIP.
+- NEMESIS application: `phone-projection-tbt-1.0.19-nemesis-package.zip`.
+- Source/checksums: `phone-projection-tbt-1.0.19-source.zip` and `phone-projection-tbt-1.0.19-SHA256SUMS.txt`.
 
 Disable duplicate TBT senders in other projection mods. See [installation](https://github.com/ch0iiih/HMG_Phone_Projection_TBT/wiki/Installation).
 

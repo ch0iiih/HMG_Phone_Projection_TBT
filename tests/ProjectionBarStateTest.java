@@ -13,6 +13,14 @@ public final class ProjectionBarStateTest {
   toll[6]=0;toll[3]=1100f;ok(ProjectionBar.tollFromTbt(toll)==0);toll[3]=400f;toll[7]=0;ok(ProjectionBar.tollFromTbt(toll)==0);
   ProjectionBar.Sender ts=new ProjectionBar.Sender();ok(ts.due(40,0,0));ok(ts.due(40,1,1));ok(!ts.due(40,1,2));ok(ts.due(40,0,3));
   ok(ts.due(40,1,1000));ok(!ts.due(40,1,1199));ok(ts.due(40,1,1200));
+  ProjectionBar.Navi tollState=new ProjectionBar.Navi();tollState.onStock(0,true,1000);
+  ok(tollState.onBar(70,1,true,1001)==70);
+  ok(tollState.check(false,1500)==null && tollState.current()==70);
+  ok(tollState.onStock(0,false,1800)==70);
+  ok(tollState.check(false,2600)==0);
+  ok(tollState.onBar(60,1,true,3000)==60);
+  ok(tollState.onBar(ProjectionBar.NONE,0,false,3001)==0);
+  ok(tollState.check(false,3100)==null);
   System.out.println("Projection gauge: dual-frame level extraction, change/heartbeat, missing stock, expiry, clear and restoration passed");
  }
 }

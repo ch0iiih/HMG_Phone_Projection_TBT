@@ -1,10 +1,11 @@
+from pathlib import Path
 """Current capture wins over old history; daemon IPC is forbidden; connected refresh completes."""
 import os,pathlib,subprocess,tempfile
 source=pathlib.Path(__file__).resolve().parents[1]/'export-logs.sh'
 with tempfile.TemporaryDirectory(prefix='tbt-export-') as tmp:
  p=pathlib.Path(tmp);usb=p/'storage/usb0/TBT-LOGS';usb.mkdir(parents=True)
  data=p/'data';mod=data/'hmgapi/mods/wired-carplay-tbt-lx2pe';mod.mkdir(parents=True)
- (mod/'mod.json').write_text('{"version":"1.0.12"}')
+ (mod/'mod.json').write_text('{"version":"1.0.19"}')
  history=data/'hmgapi/logs/hmgapi';history.mkdir(parents=True)
  (history/'log.log.1').write_text('[wired-carplay-tbt-lx2pe] OLD_058\n'*30000)
  (history/'log.log').write_text('[wired-carplay-tbt-lx2pe] SAVED_RECENT\n')
@@ -29,15 +30,17 @@ exit 0''',
  }
  for name,code in commands.items():
   f=bindir/name;f.write_text('#!/bin/sh\n'+code+'\n');f.chmod(0o755)
+ subprocess.run(['cc','-O2',str(source.parent/'native/log-copy/log-copy.c'),'-o',str(p/'tbt-log-copy')],check=True)
  script=source.read_text().replace('/storage/',str(p/'storage')+'/').replace('/data/',str(data)+'/').replace('/proc/uptime',str(p/'uptime')).replace('/proc/sys/kernel/random/boot_id',str(p/'boot'))
  f=p/'export.sh';f.write_text(script)
+ (p/'log-tools.sh').write_text((Path(__file__).resolve().parents[1]/'log-tools.sh').read_text().replace('/data/',str(p/'data')+'/'))
  result=subprocess.run(['/bin/sh',str(f)],env={**os.environ,'PATH':str(bindir)+':'+os.environ['PATH']},capture_output=True,text=True,timeout=15)
  assert result.returncode==0,result.stderr
  assert not (p/'daemon_called').exists()
  assert not (p/'settings_called').exists()
  assert result.stdout.count('Exported current TBT logs to')==2
  log=(usb/'phone-projection-tbt.log').read_text()
- assert all(x in log for x in ['collector_runtime=1.0.12','CURRENT_085','current-boot','"version":"1.0.12"'])
+ assert all(x in log for x in ['collector_runtime=1.0.19','CURRENT_085','current-boot','"version":"1.0.19"'])
  assert 'OLD_058' not in log and log.endswith('finished=1\n')
  assert 'CURRENT_085' in (usb/'android-auto.log').read_text()
  assert (usb/'export-status.txt').read_text().endswith('phase=complete\nfinished=1\n')

@@ -41,7 +41,10 @@ final class FacilityGlyphs {
         if (type == 3 && text.contains("터널")) return 65;
         boolean under = under(text), over = over(text);
         if (under == over) return 0;
-        boolean beside = text.contains("옆길") || text.contains("측도") || type == 49 || type == 50;
+        // Naver also uses 49/50 for an explicit main-deck entry.
+        boolean entry=text.contains("진입")||text.contains("이용")||text.contains("통과");
+        boolean beside = text.contains("옆길") || text.contains("측도") || text.contains("옆도로")
+                || (!entry && (type == 49 || type == 50));
         if (beside) {
             boolean left = type == 1 || type == 13 || type == 49 || exit < 0;
             boolean right = type == 2 || type == 14 || type == 50 || exit > 0;
@@ -49,11 +52,12 @@ final class FacilityGlyphs {
             // Source 37/38 -> 82/81; source 42/43 -> 85/84.
             return under ? (left ? 85 : 84) : (left ? 82 : 81);
         }
-        boolean action=text.contains("진입") || text.contains("이용") || text.contains("통과");
+
         boolean namedStructure=text.endsWith("지하차도")||text.endsWith("지하도로")
                 ||text.endsWith("고가차도")||text.endsWith("고가도로");
-        if (action || type == 3 && namedStructure) {
-            boolean right = type == 2 || type == 14 || type == 50 || exit > 0;
+        if (entry || type == 3 && namedStructure) {
+            boolean right = text.contains("오른쪽") || text.contains("우측")
+                    || (!text.contains("왼쪽") && !text.contains("좌측") && (type == 2 || type == 14 || type == 50 || exit > 0));
             // Source 34/35/36 -> 88/88/87; source 39/40/41 -> 91/91/90.
             return under ? (right ? 90 : 91) : (right ? 87 : 88);
         }

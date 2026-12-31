@@ -5,6 +5,10 @@ public final class CompoundJunctionTest {
  static String encoded(long[] data){StringBuilder b=new StringBuilder("1000");for(long v:data)b.append(',').append(v);return b.toString();}
  static float[] draw(int fixture,int type,int junction,int exit,int target){return StockMapJunction.drawTarget(encoded(CompoundRoadGraphTest.sample(fixture)),1100,127,37-.001,0,"Android Auto",type,junction,true,exit,120,400,target);}
  public static void main(String[] args){
+  float[] splitter=StockMapJunction.drawTarget(encoded(CompoundRoadGraphTest.splitterSample()),1100,127,37-.001,0,"CarPlay",6,1,true,-90,120,400,77);
+  ok(splitter!=null&&splitter[0]==32&&splitter[1]==2065&&splitter[2]==270);
+  float[] slip=StockMapJunction.drawTarget(encoded(CompoundRoadGraphTest.slipSample()),1100,127,37-.001,0,"CarPlay",2,0,false,0,120,400,77);
+  ok(slip!=null&&slip[0]==13&&slip[1]==5&&slip[2]==45);
   float[] coarse=StockMapJunction.drawTarget(encoded(CompoundRoadGraphTest.sample(0)),1100,127,37-.001,0,"Android Auto",2,0,false,0,120,400,77);
   ok(coarse!=null&&coarse[2]==90);
   float[] coarseLeft=StockMapJunction.drawTarget(encoded(CompoundRoadGraphTest.sample(2)),1100,127,37-.001,0,"Android Auto",1,0,false,0,120,400,77);

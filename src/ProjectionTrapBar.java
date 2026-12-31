@@ -263,6 +263,14 @@ final class ProjectionTrapBar {
             r = navi.check(phone, now());
         }
         if (r != null) postSend(0);
+        else if(!phone) {
+            synchronized(this) {
+                if(navi.toll()==1) {
+                    handler.removeCallbacks(expireRun);
+                    handler.postDelayed(expireRun,ProjectionBar.Navi.TOLL_SIGNAL_GRACE_MS+1);
+                }
+            }
+        }
     }
 
     private void postSend(long delay) {

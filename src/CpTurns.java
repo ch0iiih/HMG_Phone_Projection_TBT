@@ -50,6 +50,7 @@ final class CpTurns {
     final JunctionSpeed junctionSpeed = new JunctionSpeed();
     String lastJunctionTrial;
     boolean enlargementLinkageFailed;
+    private final TollWrites tollWrites=new TollWrites();
     private final TollDisplay tollDisplay=new TollDisplay();
     private final FacilityContext facilityContext=new FacilityContext();
     private final JunctionTarget junctionTarget=new JunctionTarget();
@@ -459,7 +460,7 @@ final class CpTurns {
     void stop(String reason) {
         Dipo.log("CarPlay: route stop reason="+reason);
         cancelSubscriptionRecovery();
-        tollDisplay.clear();facilityContext.clear();junctionTarget.clear();mapDisplay.clear();
+        tollWrites.clear();tollDisplay.clear();facilityContext.clear();junctionTarget.clear();mapDisplay.clear();
         requestMap(false);
         Dipo.turnsHandler.removeCallbacks(refreshMap);mapTickQueued=false;
         Dipo.turnsHandler.removeCallbacks(clearInactiveRoute);
@@ -610,6 +611,18 @@ final class CpTurns {
             dist = meters;
             unit = Cluster.UNIT_M;
         }
+        // A full snapshot may repeat the previous countdown even when both
+        // distance fields are present. The new maneuver carries its own meters.
+        float shown = JunctionHints.meters(dist, unit);
+        boolean repeatedEnd = u.previousCountdown >= 0 && u.previousCountdown <= 50
+                && shown <= u.previousCountdown + 2;
+        if (repeatedEnd && x.hasDistance && x.distance > shown + 30) {
+            dist = x.distance;
+            unit = Cluster.UNIT_M;
+        } else if (repeatedEnd && !x.hasDistance && SystemClock.elapsedRealtime()-u.selectedAt<1500) {
+            outputState("waiting for fresh countdown after switch");
+            return;
+        }
         int icon = maneuverIcon(x, u.state);
         String facilityHint=facilityContext.resolve(x.type,x.junction,x.exit,x.description,x.afterRoad,JunctionHints.meters(dist,unit),SystemClock.elapsedRealtime());
         int facilityOverride=FacilityGlyphs.road(x.type,x.junction,x.exit,facilityHint,null);
@@ -625,7 +638,7 @@ final class CpTurns {
                 + x.facilityTrace() + " next=" + (next == null ? "missing"
                         : next.type + "/" + next.exit + "/" + next.distance + next.facilityTrace());
         if (!trace.equals(lastTurnTrace)) {
-            Dipo.log("CarPlay 1.0.12 turn " + trace);
+            Dipo.log("CarPlay 1.0.19 turn " + trace);
             lastTurnTrace = trace;
         }
         // Publish the name after the display frame below; some clusters gate names by display type.
@@ -687,7 +700,7 @@ final class CpTurns {
                 } catch(RuntimeException ignored) { /* Original TBT remains available. */ }
             }
             if(enlarged==null&&mapRequestedKind==1){
-                enlarged=RoundaboutEnlargement.draw(app,x.type,x.junction,x.side,x.hasExit,x.exit,null,meters,limit);
+                enlarged=RoundaboutEnlargement.draw(app,x.type,x.junction,x.side,x.hasExit,x.exit,x.angles,meters,limit);
                 if(enlarged!=null){mapState="rotary-direction-only";mapReason+="/physical-arms-unavailable";}
             }
             if (enlarged==null && allowed && ((icon >= 65 && icon <= 71) || (icon >= 160 && icon <= 165)))
@@ -705,14 +718,15 @@ final class CpTurns {
             try {requestMap(false);} catch(RuntimeException | LinkageError ignored) {}
             Dipo.error("CarPlay enlargement disabled after render failure; basic TBT retained",error);
         }
-        if (enlarged != null) cluster.tbtInfo((int)enlarged[0], (int)enlarged[1], enlarged[2],
+        boolean duplicateToll=tollWrites.duplicate(enlarged,SystemClock.elapsedRealtime());
+        if (enlarged != null && !duplicateToll) cluster.tbtInfo((int)enlarged[0], (int)enlarged[1], enlarged[2],
                 enlarged[3], 0, (int)enlarged[5], 0, (int)enlarged[7], 0);
-        else {
+        else if(enlarged==null) {
             int[] progress=TurnPresentation.bar(icon,x.type,phoneMeters);
             cluster.tbtInfo(icon,0,TurnPresentation.direction(icon,x.hasExit,x.exit),DisplayFormat.distance(dist,unit),
                     0,0,unit,progress[0],progress[1]);
         }
-        cluster.crossroadName(x.displayRoad());
+        if(!duplicateToll)cluster.crossroadName(x.displayRoad());
         sendHud(icon, id, list);
         sendHudDist(dist, unit, next);
         sendAhead(id, list);
@@ -746,7 +760,9 @@ final class CpTurns {
     }
 
     static int roundaboutAngleIcon(int angle, int side) {
-        if (angle < -180 || angle > 180 || side != 0) return 64;
+        if (angle < -360 || angle > 360 || side != 0) return 64;
+        if(angle>180)angle-=360;
+        if(angle< -180)angle+=360;
         if (Math.abs(angle) >= 158) return 102;
         if (angle >= 113) return 100;
         if (angle >= 68) return 99;
@@ -847,7 +863,7 @@ final class CpTurns {
     static int aheadIcon(Maneuver x) {
         int facility = facilityIcon(x);
         if (facility != 0) return facility;
-        if (x.junction == 1) {
+        if (x.junction == 1 || x.type == 6 || x.type == 7) {
             int roundabout = maneuverIcon(x, 1);
             if (roundabout >= 96 && roundabout <= 107) return roundabout;
         }
@@ -995,7 +1011,7 @@ final class CpTurns {
             if (!showingGuidance || tripOutput == null) return;
             tripOutput.run();
             if (!tripRefreshLogged) {
-                Dipo.log("CarPlay 1.0.12 trip refresh running");
+                Dipo.log("CarPlay 1.0.19 trip refresh running");
                 tripRefreshLogged = true;
             }
             Dipo.turnsHandler.postDelayed(this, 750);
@@ -1080,7 +1096,7 @@ final class CpTurns {
                         arrivalType, arrivalFormat, 0f, -1, 0);
             }
         };
-        Dipo.log("CarPlay 1.0.12 trip distance=" + distance + " distanceErr=0 unit=" + distanceUnit);
+        Dipo.log("CarPlay 1.0.19 trip distance=" + distance + " distanceErr=0 unit=" + distanceUnit);
         tripOutput.run();
         Dipo.turnsHandler.removeCallbacks(refreshTrip);
         Dipo.turnsHandler.postDelayed(refreshTrip, 750);
@@ -1150,6 +1166,8 @@ final class CpTurns {
 
     /** one display component's route guidance state (DiPO e/c) */
     static final class Update {
+        int previousCountdown = -1;
+        long selectedAt;
         int state = -1, maneuverState, distLeft, distLeftUnits, distNext, nextUnits, count, laneIndex, laneCount;
         String road, destination, distLeftStr, nextStr, sourceName;
         long eta, timeLeft;
@@ -1174,6 +1192,7 @@ final class CpTurns {
             distLeft = 0;
             distLeftStr = "";
             distLeftUnits = 0;
+            previousCountdown = -1;
             distNext = 0;
             hasNextDistance = false;
             nextStr = "";
@@ -1194,6 +1213,7 @@ final class CpTurns {
             Iap2NotiMsg.Iap2ObjGroup g = msg == null ? null : msg.getItemGroup();
             if (g == null) return;
             int previous = list == null || list.length == 0 ? -1 : list[0];
+            int prior = hasNextDistance ? distNext : -1;
             boolean numberReceived = false, textReceived = false;
             for (int k = 0; k < g.getItemCnt(); k++) {
                 Iap2NotiMsg.Iap2ObjItem it = g.getObjItem(k);
@@ -1272,6 +1292,12 @@ final class CpTurns {
             }
             int selected = list == null || list.length == 0 ? -1 : list[0];
             boolean changed = previous != selected;
+            if (changed) {
+                previousCountdown = previous >= 0 ? prior : -1;
+                selectedAt = SystemClock.elapsedRealtime();
+            }
+            else if (numberReceived && (distNext > previousCountdown + 2 || SystemClock.elapsedRealtime()-selectedAt>=1500))
+                previousCountdown = -1;
             // A list-only update must not attach the previous turn's countdown
             // to the new maneuver (e.g. rest area 9m -> toll gate 22km).
             // Apply after the entire packet, so field order cannot affect ownership.
@@ -1367,14 +1393,15 @@ final class CpTurns {
             angles = null;
             exit = 0;
             linkedLane = 0;
+            hasExit = false;
         }
 
-        /** as DiPO, the exit angle resets with every update (it's only kept if this one carries it) */
+        /** Preserve geometry for same-maneuver deltas; invalidate it on semantic changes. */
         void read(int index, int id, Iap2NotiMsg msg) {
             Iap2NotiMsg.Iap2ObjGroup g = msg.getItemGroup();
             this.index = index;
-            exit = 0;
-            hasExit = false;
+            int oldType=type, oldJunction=junction, oldSide=side;
+            boolean receivedExit=false, receivedRoads=false;
             java.util.ArrayList<Integer> receivedAngles = null;
             for (int k = 0; k < g.getItemCnt(); k++) {
                 Iap2NotiMsg.Iap2ObjItem it = g.getObjItem(k);
@@ -1383,6 +1410,7 @@ final class CpTurns {
                     case 1: {
                         int[] v = n > 0 ? it.getItemIntArray() : null;
                         if (item == 10) {
+                            receivedRoads=true;
                             if (v != null) {
                                 if (receivedAngles == null) receivedAngles = new java.util.ArrayList<Integer>();
                                 for (int j = 0; j < n && j < v.length; j++) receivedAngles.add(v[j]);
@@ -1394,6 +1422,7 @@ final class CpTurns {
                         } else if (item == 11 && v != null) {
                             exit = v[0];
                             hasExit = true;
+                            receivedExit = true;
                         }
                         break;
                     }
@@ -1432,6 +1461,10 @@ final class CpTurns {
                         break;
                     }
                 }
+            }
+            if(type!=oldType || junction!=oldJunction || side!=oldSide) {
+                if(!receivedExit){exit=0;hasExit=false;}
+                if(!receivedRoads)angles=null;
             }
         }
     }

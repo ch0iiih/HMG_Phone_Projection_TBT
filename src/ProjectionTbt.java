@@ -398,7 +398,7 @@ public final class ProjectionTbt extends ModEntry {
             observeStatus(mod, app, "responseNaviAliveStatus", boolean.class);
         }
         if ("com.mnsoft.navi".equals(app.packageName)) {
-            mod.log("Phone Projection TBT runtime=1.0.12 stock-process entry");
+            mod.log("Phone Projection TBT runtime=1.0.19 stock-process entry");
             trapGauge=ProjectionTrapBar.install(mod,app);
             StockNavigationApi.install(mod, app);
             observeNativeDisplay(mod, app);

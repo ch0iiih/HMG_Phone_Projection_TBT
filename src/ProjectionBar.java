@@ -99,6 +99,8 @@ public final class ProjectionBar {
             return result==null&&seen&&before!=toll()?Integer.valueOf(current()):result;
         }
         long barAt;
+        private long lastPhoneAt=-1;
+        static final long TOLL_SIGNAL_GRACE_MS=1500;
         /** 마지막으로 계기판에 나간 단속 정보 막대가 폰 값인지 */
         boolean overriding;
         /** 순정이 마지막으로 보낸 막대(그대로 되돌릴 값) */
@@ -106,7 +108,10 @@ public final class ProjectionBar {
         boolean seen;
 
         boolean active(boolean phone, long now) {
-            return phone && phoneBar != NONE && now - barAt < EXPIRE_MS;
+            if(phone)lastPhoneAt=now;
+            boolean tollGap=phoneToll && lastPhoneAt>=0 && now>=lastPhoneAt
+                    && now-lastPhoneAt<=TOLL_SIGNAL_GRACE_MS;
+            return (phone||tollGap) && phoneBar != NONE && now>=barAt && now-barAt<EXPIRE_MS;
         }
 
         /** 순정 단속 정보 호출: 실제로 보낼 막대(폰 값 또는 순정 값) */

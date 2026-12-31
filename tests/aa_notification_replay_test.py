@@ -67,6 +67,8 @@ with tempfile.TemporaryDirectory() as tmp:
  k=new AaTurns(null,c,h,null);k.navLive=true;k.nextTurn("북상주톨게이트",3,2,-1,0);k.nextTurnDistance(500,0,500000,1);ok(c.lastType==178);
  int frames=c.frames.size();k.nextTurn("2,200원",3,2,-1,0);ok(c.frames.size()>frames&&c.lastType==178&&"2,200원".equals(c.crossroad));
  k.nextTurnDistance(490,0,490000,1);ok(c.lastType==178);
+ k.nextTurn("통행료 2,200원",3,14,-1,0);ok(k.event==2&&c.lastType==178);
+ k.nextTurnDistance(480,0,480000,1);ok(c.lastType==178);
  k.nextTurn("상주휴게소",3,2,-1,0);ok(c.lastType==183);k.nextTurn("휘발유 1,600원/L",3,2,-1,0);ok(c.lastType==183);
  int drawCount=hmgapi.mods.projection.carplay.AaEnlargement.draws;
  k.nextTurn("회전교차로",1,13,180,0);ok(hmgapi.mods.projection.carplay.AaEnlargement.draws==drawCount);
@@ -120,6 +122,6 @@ with tempfile.TemporaryDirectory() as tmp:
  }}'''}
  for path,source in sources.items():
   f=p/path;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(source)
- cp=':'.join(str(r/x) for x in ['build-112/classes','android.jar','runtime','stubs'])
+ cp=':'.join(str(r/x) for x in ['build-119/classes','android.jar','runtime','stubs'])
  subprocess.run(['javac','--release','8','-Xlint:-options','-cp',cp,'-d',str(p),*[str(p/x) for x in sources]],check=True)
  subprocess.run(['java','-cp',str(p)+':'+cp,'hmgapi.mods.projection.AaNotificationReplay']+sys.argv[1:],check=True)

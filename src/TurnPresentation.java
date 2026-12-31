@@ -2,7 +2,7 @@ package hmgapi.mods.projection.carplay;
 /** Known maneuver direction and distance countdown, without inventing road-arm geometry. */
 final class TurnPresentation {
  static float direction(int icon,boolean hasExit,int exit) {
-  if(hasExit && exit>=-180 && exit<=180)return (exit+360)%360;
+  if(hasExit && exit>=-360 && exit<=360)return (exit+360)%360;
   switch(icon) {
    case 66:return 30;case 67:return 90;case 68:return 135;
    case 69:return 225;case 70:return 270;case 71:return 330;

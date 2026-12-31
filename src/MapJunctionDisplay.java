@@ -2,11 +2,11 @@ package hmgapi.mods.projection.carplay;
 /** A confirmed physical target survives transient lookup failures, never a route change. */
 final class MapJunctionDisplay {
  private String token,node;
- private float[] accepted;
+ private float[] accepted,pending;
  private long candidateAt,lastAccepted;
  private float lastDistance,minDistance;
  String state="none";
- void clear(){token=null;node=null;accepted=null;candidateAt=0;lastAccepted=0;state="none";}
+ void clear(){pending=null;token=null;node=null;accepted=null;candidateAt=0;lastAccepted=0;state="none";}
  float[] apply(String turnToken,String candidateNode,float[] candidate,long now,float distance,
          int threshold,double longitude,double latitude) {
   if(turnToken==null || !turnToken.equals(token) || distance>lastDistance+40
@@ -16,12 +16,15 @@ final class MapJunctionDisplay {
   boolean valid=accepted!=null && now>=lastAccepted && now-lastAccepted<=120000
       && distance<=minDistance+30 && plausible(node,longitude,latitude,distance);
   // A different lookup result must not replace a still plausible confirmed target.
-  if(valid && (candidate==null || !node.equals(candidateNode) || ((int)accepted[0]==32&&candidate[0]==32))) {
+  if(valid && (candidate==null || !node.equals(candidateNode) || accepted[0]==32 || accepted[0]!=candidate[0] || accepted[2]!=candidate[2])) {
    lastDistance=distance;minDistance=Math.min(minDistance,distance);
    state="confirmed-target-hold";return frame(distance,threshold);
   }
   if(candidate!=null && candidateNode!=null && plausible(candidateNode,longitude,latitude,distance)) {
-   if(!candidateNode.equals(node)) {node=candidateNode;candidateAt=now;accepted=null;}
+   if(!candidateNode.equals(node) || pending==null || pending[0]!=candidate[0]
+           || pending[2]!=candidate[2] || (accepted==null && pending[1]!=candidate[1])){
+    pending=candidate.clone();node=candidateNode;candidateAt=now;accepted=null;
+   }
    lastDistance=distance;
    if(now-candidateAt<350){state="confirming-node";return null;}
    accepted=candidate.clone();lastAccepted=now;minDistance=distance;

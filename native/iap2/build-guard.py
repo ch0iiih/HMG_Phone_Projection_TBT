@@ -13,7 +13,7 @@ with (base/'lane-guard.elf').open('rb') as f:
  assert [symbols[x] for x in ['guard_notify','guard_destroy','guard_resume','guard_log','guard_original']]==[0x7c,0x80,0x84,0x88,0x8c]
  assert len(code)<4096
  assert not any(s['sh_type'] in ('SHT_REL','SHT_RELA') and s.num_relocations() for s in e.iter_sections())
-p=project/'mod/recipes/lane-notify-guard.recipe'
+p=project/'recipes/lane-notify-guard.recipe'
 lines=[('segment 0x0 '+code.hex()) if l.startswith('segment ') else ('branch 0x22cd0 0x%x'%(symbols['lane_append_group']&~1)) if l.startswith('branch 0x22cd0') else l for l in p.read_text().splitlines()]
 p.write_text('\n'.join(lines)+'\n');print('Built lane guard with out-of-band wire trace:',len(code),'bytes')
 

@@ -28,10 +28,22 @@ public final class CompoundRoadGraph extends CompoundGeometry {
     if(g.queried.size()>=MAX_NODES||System.nanoTime()>deadline)return fail("compound-query-budget");
     scheduled.add(to);
     long[] found=hmgapi.mods.projection.carplay.MapRoadAttributes.legacy(reader.read(e.raw[0],e.raw[1],e.directionFrom(n)));List<StockMapLookahead.Row> checked=StockMapLookahead.rows(found);
-    if(checked==null)return fail("compound-incomplete-node");
+    if(checked==null){
+     // A missing remote side street cannot be used to close the ring.
+     if(kind==1)continue;
+     return fail("compound-incomplete-node");
+    }
     int step=found[0]==4?15:13;
     for(int j=0;j<found[2];j++){Edge add=new Edge(row(found,5+j*step,step));if(!valid(add.raw)||add.other(to)==null||!g.add(add))return fail("compound-inconsistent-node");}
     g.queried.add(to);queue.add(to);
+    // All ring vertices must have their complete incident-link lists. Do not
+    // exhaust the budget exploring subdivisions beyond the exits of a closed ring.
+    if(kind==1 && g.queried.size()>=4 && g.at(to).size()>=2){
+     Set<String> ring=cycle(g);
+     if(ring!=null){
+      lastReason="physical-rotary-cycle";return encode(g);
+     }
+    }
    }
   }
   if(cycle(g)==null)return fail(lastReason);

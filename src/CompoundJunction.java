@@ -72,6 +72,24 @@ final class CompoundJunction {
   out.x=pt[0];out.y=pt[1];out.approach=bearing(approach.near(entry),pt);
   out.distance=g.distance-in.raw[3];ring.add(in.id);return out;
  }
+ // Only select a measured, forward-right slip link that reaches the selected
+ // departure on the near side of a small island, without crossing the main road.
+ static int slipBit(CompoundGeometry.Graph g,Set<String> cycle,Arm selected){
+  CompoundGeometry.Edge exit=g.edges.get(selected.id);
+  if(exit==null || exit.raw[13]+exit.raw[14]!=0 || selected.road<40 || selected.road>135)return 0;
+  int bit=0;boolean through=false;
+  for(CompoundGeometry.Edge edge:g.at(g.root)){
+   if(!cycle.contains(edge.id))continue;
+   double turn=angle(bearing(edge.point(g.root),edge.near(g.root))-g.approach);
+   if(Math.abs(turn)<=25)through=true;
+   if(turn<15 || turn>75 || turn>=selected.road-10 || edge.raw[3]>85)continue;
+   String end=edge.other(g.root);
+   if(exit.other(end)==null || !g.queried.contains(end))continue;
+   if(bit!=0)return 0;
+   bit=PhoneJunction.roadBit((int)Math.round(turn));
+  }
+  return through?bit:0;
+ }
  static float[] draw(long[] data,int target,double lon,double lat,int type,int junction,boolean hasExit,int exit,float meters,int limit,double heading){
   reason="compound-invalid";node=null;CompoundGeometry.Graph g=CompoundGeometry.decode(data);
   if(g==null||g.target!=target)return fail("compound-target-or-format");
@@ -89,6 +107,21 @@ final class CompoundJunction {
   for(String key:vertices){String[] xy=key.split(":");cx+=Long.parseLong(xy[0]);cy+=Long.parseLong(xy[1]);}
   long[] centre={Math.round(cx/vertices.size()),Math.round(cy/vertices.size())};
   double axis=rotary?bearing(new long[]{g.x,g.y},centre):g.approach;
+  Map<String,Integer> outlets=new HashMap<String,Integer>();
+  String approachEnd=g.edges.get(g.incoming).other(g.root);
+  if(rotary){
+   for(CompoundGeometry.Edge e:g.edges.values()){
+    boolean a=vertices.contains(e.a),b=vertices.contains(e.b);
+    if(a==b)continue;
+    String end=a?e.b:e.a;
+    Integer count=outlets.get(end);outlets.put(end,count==null?1:count+1);
+   }
+   if(outlets.size()<3)return fail("rotary-too-few-independent-roads");
+   if(outlets.get(approachEnd)>1){
+    long[] outer=g.edges.get(g.incoming).point(approachEnd);
+    axis=bearing(outer,centre);
+   }
+  }
   ArrayList<Arm> arms=new ArrayList<Arm>();int roads=0;
   for(CompoundGeometry.Edge e:g.edges.values()){
    if(cycle.contains(e.id))continue;
@@ -99,7 +132,20 @@ final class CompoundJunction {
    long[] pt=e.point(at),near=e.near(at);
    if(Arrays.equals(pt,near))return fail("compound-zero-arm-vector");
    double direction=angle(bearing(pt,near)-g.approach);
-   double display=rotary?angle(bearing(centre,near)-axis):direction;
+   // An immediate tangent on a splitter points along the ring. Anchor
+   // single arms at their measured mouth, paired arms at the common road.
+   double display=rotary?angle(bearing(centre,pt)-axis):direction;
+   if(rotary){
+    String end=e.other(at);
+    if(end.equals(approachEnd)&&!e.id.equals(g.incoming))continue;
+    if(outlets.get(end)>1){
+     // A split approach and departure rejoin the same measured outside node.
+     // Use that shared road bearing once, not the tangents of both slip lanes.
+     display=angle(bearing(centre,e.point(end))-axis);
+    }
+    if(!e.id.equals(g.incoming) && Math.abs(display)>157.5)continue;
+    direction=display;
+   }
    Arm arm=new Arm(e.id,direction,display);arms.add(arm);
    if(!e.id.equals(g.incoming)){
     if(arm.bit==0&&Math.abs(display)<157.5)return fail("compound-unrepresentable-arm");
@@ -107,10 +153,11 @@ final class CompoundJunction {
    }
   }
   boolean ramp=type==8||type==9||type==22||type==23||type==52||type==53;
-  boolean left=type==1||type==20||type==47||type==22||type==52||(ramp&&hasExit&&exit<0);
-  boolean right=type==2||type==21||type==48||type==23||type==53||(ramp&&hasExit&&exit>0);
+  boolean keep=type==13||type==14;
+  boolean left=type==13||type==1||type==20||type==47||type==22||type==52||(ramp&&hasExit&&exit<0);
+  boolean right=type==14||type==2||type==21||type==48||type==23||type==53||(ramp&&hasExit&&exit>0);
   if(!rotary&&!left&&!right&&type!=3)return fail("compound-maneuver-type");
-  double requested=hasExit?exit:left?-90:right?90:0;
+  double requested=hasExit?exit:keep?(left?-30:30):left?-90:right?90:0;
   double best=999,second=999;Arm selected=null;Set<Integer> choices=new HashSet<Integer>();
   for(Arm arm:arms){
    if(!rotary&&arm.id.equals(g.incoming))continue;
@@ -119,12 +166,33 @@ final class CompoundJunction {
    if(err<best){second=best;best=err;selected=arm;}else if(err<second)second=err;
   }
   // A divided physical road may have a paired entrance/exit in the same sector.
-  if(selected==null||best>(hasExit?35:60)||(!hasExit&&(left||right)&&choices.size()!=1))return fail("compound-no-route-arm");
+  if(selected==null||best>(keep?22:hasExit?35:60)||(!hasExit&&(left||right)&&choices.size()!=1))return fail("compound-no-route-arm");
   if(second-best<15){
    for(Arm arm:arms)if(arm!=selected&&Math.abs(angle(arm.road-requested))-best<15
        &&arm.bit!=selected.bit)return fail("compound-ambiguous-route-arm");
   }
+  if(rotary && selected.id.equals(g.incoming) && Math.abs(angle(requested))<158)
+   return fail("rotary-return-conflict");
+  if(rotary && !selected.id.equals(g.incoming)){
+   double actual=selected.bit==0?180:PhoneJunction.displayAngle(selected.bit);
+   if(Math.abs(angle(actual-requested))>25 || (actual!=0 && actual!=180
+       && Math.abs(requested)>12 && angle(actual)*angle(requested)<0))
+    return fail("rotary-exit-sector-conflict");
+  }
   if(roads==0)return fail("compound-no-external-arms");
+  boolean slip=false;
+  if(!rotary && (type==2||type==21||type==48) && (!hasExit||exit>0)){
+   int split=slipBit(g,cycle,selected);
+   if(split!=0 && (roads&split)==0 && (roads&1)!=0){
+    roads=(roads&~selected.bit)|split;
+    selected.bit=split;slip=true;
+   }
+  }
+  if(!rotary && !hasExit && !slip && type==2 && selected.road>112.5)
+   return fail("island-sharp-turn-unconfirmed");
+  if(!rotary && (type==9||type==52||type==53)
+      && !RampEnlargement.entryFork(type,exit,roads,PhoneJunction.displayAngle(selected.bit)))
+   return fail("compound-entry-fork-conflict");
   if(rotary&&Math.abs(g.distance-meters)>tolerance){
    CompoundGeometry.Edge exitEdge=g.edges.get(selected.id);
    String exitNode=vertices.contains(exitEdge.a)?exitEdge.a:exitEdge.b;
@@ -137,7 +205,7 @@ final class CompoundJunction {
   double radius=0;
   for(String key:vertices){String[] xy=key.split(":");radius=Math.max(radius,StockMapJunction.distance(centre[0]/360000.0,centre[1]/360000.0,Long.parseLong(xy[0])/360000.0,Long.parseLong(xy[1])/360000.0));}
   node=g.edges.get(g.incoming).raw[0]+":"+centre[0]+":"+centre[1]+":"+(int)Math.ceil(radius);
-  reason=rotary?"physical-rotary-arms":entryCorrected?"physical-compound-entry-corrected":"physical-island-arms";
+  reason=rotary?"physical-rotary-arms":slip?"physical-island-slip":entryCorrected?"physical-compound-entry-corrected":"physical-island-arms";
   return new float[]{rotary?32:13,roads,selectedDirection,meters,0,0,0,PhoneJunction.barLevel(meters,limit),0};
  }
 }

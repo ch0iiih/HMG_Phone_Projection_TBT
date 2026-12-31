@@ -110,6 +110,7 @@ final class AaTurns {
     private final boolean[] aheadHasTurn=new boolean[3];
     private AaEnlargement enlargement;
     private long distanceAt=-10000;
+    private final hmgapi.mods.projection.carplay.TollWrites tollWrites=new hmgapi.mods.projection.carplay.TollWrites();
     private boolean waitingEnlargementDistance;
     private final Runnable enlargementTick=new Runnable(){public void run(){
         if(!navLive||!hasCurrentTurn||!hasCurrentDistance||SystemClock.elapsedRealtime()-distanceAt>10000) {
@@ -208,8 +209,22 @@ final class AaTurns {
         }
         if(AaNameChange.cameraText(str))distanceGuard.camera(SystemClock.elapsedRealtime());
         boolean sameManeuver=hasCurrentTurn&&ev==event&&side==turnSide&&angle==turnAngle&&!AaNameChange.cameraText(str);
-        boolean auxiliaryLabel=facilityContext.recent(SystemClock.elapsedRealtime())&&hmgapi.mods.projection.carplay.FacilityContext.auxiliary(str);
-        if(!committingNameChange && !sameManeuver && !auxiliaryLabel && AaNameChange.defer(ev,side,hasCurrentTurn,
+        boolean auxiliaryLabel=(ev==STRAIGHT || ev==NAME_CHANGE && side==UNSPECIFIED)
+                && facilityContext.recent(SystemClock.elapsedRealtime())
+                && hmgapi.mods.projection.carplay.FacilityContext.auxiliary(str);
+        if(auxiliaryLabel && !sameManeuver && hasCurrentTurn && (displayType==178||displayType==184||displayType==183)){
+            // TMAP fee notifications may change the event/side as well as the name.
+            // Keep the active maneuver and its booth name until the next distance.
+            clearNameChange();pendingInstruction=null;
+            return;
+        }
+        int labelCode=ev==NAME_CHANGE && side==UNSPECIFIED ? AaEnlargement.facility(3,0,0,str) : 0;
+        boolean knownBooth=labelCode==178 || labelCode==184;
+        if(knownBooth && hasCurrentTurn && (displayType==178||displayType==184)
+                && event==STRAIGHT && JunctionHints.meters(distance,unit)>30){
+            ev=event;side=turnSide;angle=turnAngle;sameManeuver=true;
+        }
+        if(!committingNameChange && !sameManeuver && !knownBooth && !auxiliaryLabel && AaNameChange.defer(ev,side,hasCurrentTurn,
                 JunctionHints.meters(distance,unit))) {
             if(pendingNameChange==null) {
                 pendingNameChange=new AaNameChange(SystemClock.elapsedRealtime(),str,side,angle,number);
@@ -223,7 +238,8 @@ final class AaTurns {
         boolean first = road == null;
         facilityInstruction=pendingInstruction;pendingInstruction=null;
         int previousEvent=event;
-        if(hasCurrentTurn&&(ev!=event||side!=turnSide||angle!=turnAngle)&&!auxiliaryLabel)waitingEnlargementDistance=true;
+        if(hasCurrentTurn && !auxiliaryLabel && (!sameManeuver || (!java.util.Objects.equals(str,road)
+                && JunctionHints.meters(distance,unit)<=30)))waitingEnlargementDistance=true;
         if(hasCurrentTurn&&(ev!=event||side!=turnSide||angle!=turnAngle)&&!AaNameChange.cameraText(str))distanceGuard.reset();
         event = ev;
         road = str;
@@ -337,7 +353,7 @@ final class AaTurns {
         if(enlargement!=null)enlargement.clear();
         destName = null;
         navLive = false;
-        pendingRoad = null;pendingInstruction=null;facilityInstruction=null;facilityContext.clear();
+        pendingRoad = null;pendingInstruction=null;facilityInstruction=null;facilityContext.clear();tollWrites.clear();
         if (releaseDisplay != null) releaseDisplay.run();
         tripMeters = -1;
         tripSeconds = -1;
@@ -391,7 +407,7 @@ final class AaTurns {
             AaJunctionInput input=AaJunctionInput.from(event,turnSide,turnAngle);
             if(input!=null) {
                 String extra=facilityInstruction;
-                boolean facilityAction=extra!=null && (extra.contains("진입")||extra.contains("옆길")||extra.contains("측도")||extra.contains("통과")||extra.contains("이용"));
+                boolean facilityAction=extra!=null && (extra.contains("톨게이트")||extra.contains("요금소")||extra.contains("진입")||extra.contains("옆길")||extra.contains("측도")||extra.contains("통과")||extra.contains("이용"));
                 String hint=String.valueOf(road)+(facilityAction?" "+extra:"");
                 hint=facilityContext.resolve(input.type,input.junction,input.exit,null,hint,JunctionHints.meters(distance,unit),SystemClock.elapsedRealtime());
                 int facility=AaEnlargement.facility(input.type,input.junction,input.exit,hint);
@@ -400,9 +416,9 @@ final class AaTurns {
                     input.type,input.junction,input.side,input.hasExit,input.exit,hint,JunctionHints.meters(distance,unit));
             } else enlargement.clear();
         }
-        if(enlarged!=null)cluster.tbtInfo((int)enlarged[0],(int)enlarged[1],enlarged[2],enlarged[3],
+        if(enlarged!=null && !tollWrites.duplicate(enlarged,SystemClock.elapsedRealtime()))cluster.tbtInfo((int)enlarged[0],(int)enlarged[1],enlarged[2],enlarged[3],
                 0,0,0,(int)enlarged[7],0);
-        else cluster.tbtInfo(normalType, 65535, direction, hmgapi.mods.projection.carplay.DisplayFormat.distance(distance,unit), 0, 0, unit, bar, barErr);
+        else if(enlarged==null){tollWrites.clear();cluster.tbtInfo(normalType, 65535, direction, hmgapi.mods.projection.carplay.DisplayFormat.distance(distance,unit), 0, 0, unit, bar, barErr);}
         if(enlargement!=null) {
             handler.removeCallbacks(enlargementTick);
             handler.postDelayed(enlargementTick,1000);

@@ -85,10 +85,22 @@ final class StockMapLookahead {
   double distance=remaining(first.get(0),direction,lon,lat);if(distance<0)return fail("vehicle-off-current-polyline");
   long[] current=initial;Set<String> visited=new HashSet<String>();long deadline=System.nanoTime()+800000000L;
   double tolerance=Math.max(15,Math.min(40,target*.1));
-  long[] candidate=null,alternate=null;double candidateError=999,secondError=999;
+  int ringProbes=0;long[] candidate=null,alternate=null;double candidateError=999,secondError=999;
   for(int hop=0;hop<32 && System.nanoTime()<deadline;hop++) {
    List<Row> data=rows(current);if(data==null)return fail("incomplete-forward-node");Row in=data.get(0);
    if(!visited.add(in.parcel+":"+in.link+":"+direction))return fail("cycle");
+   // The phone may measure to the exit. Search at the entrance before
+   // following what looks like a straight continuation onto the ring itself.
+   if(kind==1 && ringProbes<2 && data.size()>=3 && distance>0 &&
+           distance<=target+tolerance && target-distance<=160){
+    int shortLinks=0;
+    for(int i=1;i<data.size();i++)if(data.get(i).length<=75)shortLinks++;
+    if(shortLinks>=2){
+     ringProbes++;
+     long[] ring=CompoundRoadGraph.expand(frame(current,distance,token),kind,reader);
+     if(ring!=null){lastReason="rotary-entrance-physical-cycle";return ring;}
+    }
+   }
    boolean gradeBoundary=false;
    for(Row r:data)if(r.over!=in.over||r.under!=in.under)gradeBoundary=true;
    if((data.size()>=3||gradeBoundary) && Math.abs(distance-target)<=tolerance){

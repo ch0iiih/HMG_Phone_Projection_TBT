@@ -57,6 +57,30 @@ public static void main(String[] args){
  CpTurns.Update early=old(48);early.read(5,new Iap2NotiMsg(text("22"),number(22000),unit(0)));early.read(5,new Iap2NotiMsg(list(51)));ok(early.nextStr.isEmpty()&&!early.hasNextDistance);
  // No leakage across components, and clearing/reusing an index cannot reuse its old distance.
  CpTurns.Update other=old(48);v.read(5,new Iap2NotiMsg(list(52)));ok(other.nextStr.equals("9"));v.read(5,new Iap2NotiMsg(OWNER.new Iap2ObjItem(13,5)));ok(!v.hasNextDistance&&v.nextStr.isEmpty());
+ // Same-maneuver text/distance deltas preserve exit and roads; a semantic type change invalidates stale geometry.
+ CpTurns.Maneuver delta=maneuver(77,"rotary",100,true);delta.type=0;delta.junction=1;delta.hasExit=true;delta.exit=0;delta.angles=new int[]{0,90,-90};
+ delta.read(77,5,new Iap2NotiMsg(OWNER.new Iap2ObjItem(4,"new road")));
+ ok(delta.hasExit&&delta.exit==0&&delta.angles.length==3);
+ delta.read(77,5,new Iap2NotiMsg(OWNER.new Iap2ObjItem(5,6,80)));
+ ok(delta.hasExit&&delta.exit==0&&delta.distance==80);
+ delta.read(77,5,new Iap2NotiMsg(OWNER.new Iap2ObjItem(3,8,1)));
+ ok(!delta.hasExit&&delta.angles==null);
+ delta.read(77,5,new Iap2NotiMsg(OWNER.new Iap2ObjItem(11,1,-90)));
+ ok(delta.hasExit&&delta.exit==-90);
+ // Both fields repeat the previous value in a full snapshot at a turn boundary.
+ CpTurns.Update snap=old(6);snap.distNext=2;snap.nextStr="2";
+ CpTurns.Maneuver ring=maneuver(9,"IC",612,true);ring.type=30;ring.junction=1;ring.hasExit=true;ring.exit=-120;
+ m.put(9,ring);snap.read(5,new Iap2NotiMsg(list(9),number(2),text("2"),unit(2)));t.turn(5,snap);
+ ok(last(c)[0]==103 && last(c)[3]==612);t.turn(5,snap);ok(last(c)[3]==612);
+ snap.read(5,new Iap2NotiMsg(number(592),text("592")));t.turn(5,snap);ok(last(c)[3]==592);
+ snap.read(5,new Iap2NotiMsg(number(320),text("320")));t.turn(5,snap);
+ ok(last(c)[0]==32 && last(c)[1]==1024 && last(c)[2]==247.5f);
+ CpTurns.Update stale=old(48);stale.read(5,new Iap2NotiMsg(number(9),text("9"),list(51),unit(2)));t.turn(5,stale);
+ ok(last(c)[0]==178&&last(c)[3]==22000&&last(c)[5]==0);
+ CpTurns.Maneuver over=maneuver(56,"왼쪽 고가차도로 진입",238,true);over.type=49;m.put(56,over);
+ stale.read(5,new Iap2NotiMsg(list(56),number(238),text("238"),unit(2)));t.turn(5,stale);
+ ok(last(c)[0]==44&&last(c)[2]==270&&CpTurns.aheadIcon(over)==88);
+ delta.clear();ok(!delta.hasExit&&delta.angles==null);
  System.out.println("Real CarPlay transition output: "+checks+" checks passed; rest9m->toll22km has no false enlargement, late/atomic distance, field order, numeric-only and legitimate0m");
 }}
 '''
@@ -65,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix='tbt-transition-') as tmp:
  p=Path(tmp)
  for name,code in src.items():
   f=p/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(code)
- cp=':'.join([sys.argv[1] if len(sys.argv)>1 else str(r/'build-112/classes'),*[str(r/x) for x in ['android.jar','runtime','stubs']]])
+ cp=':'.join([sys.argv[1] if len(sys.argv)>1 else str(r/'build-119/classes'),*[str(r/x) for x in ['android.jar','runtime','stubs']]])
  subprocess.run(['javac','--release','8','-Xlint:-options','-cp',cp,'-d',str(p),*[str(p/n) for n in src if not n.endswith('TransitionReplay.java')]],check=True)
  subprocess.run(['javac','--release','8','-Xlint:-options','-cp',str(p)+':'+cp,'-d',str(p),str(p/'hmgapi/mods/projection/carplay/TransitionReplay.java')],check=True)
  subprocess.run(['java','-Djava.io.tmpdir='+str(p),'-cp',str(p)+':'+cp,'hmgapi.mods.projection.carplay.TransitionReplay'],check=True)

@@ -1,7 +1,7 @@
 """Validate the signed payload and create the five public release assets without a private key."""
 from pathlib import Path
 import base64,hashlib,json,shutil,subprocess,tempfile,zipfile
-root=Path(__file__).resolve().parents[1];version='1.0.12';stem='phone-projection-tbt-'+version
+root=Path(__file__).resolve().parents[1];version='1.0.19';stem='phone-projection-tbt-'+version
 payload=root/'release'/version/(stem+'.zip');out=root/'dist';out.mkdir(exist_ok=True)
 expected_key='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUHGxQlNlvjlt+j35X32movSfx1utJn6lcW8oJvgdo2+DOWEk+qTECgbktzU9c1z58OgPcefL+db6EC8ZRHlE9w=='
 with zipfile.ZipFile(payload) as z:
@@ -11,10 +11,11 @@ with zipfile.ZipFile(payload) as z:
  assert m['uuid']=='9c567984-70b6-83c8-a27d-10230586e0df' and m['key']==expected_key
  assert set(z.namelist())==set(m['files'])|{'META-HMGAPI/manifest.json','META-HMGAPI/signature'}
  for n,digest in m['files'].items():assert hashlib.sha256(z.read(n)).hexdigest()==digest,n
- for n in ['mod.json','settings.json','export-logs.sh','export-api-result.sh','NOTICE.txt']:
+ for n in ['mod.json','settings.json','export-logs.sh','export-api-result.sh','export-recovery.sh','log-tools.sh','NOTICE.txt']:
   assert z.read(n)==(root/n).read_bytes(),n
  for n in z.namelist():
   if n.startswith('recipes/'):assert z.read(n)==(root/n).read_bytes(),n
+ assert z.read('tbt-log-copy')==(root/'native/prebuilt/tbt-log-copy').read_bytes()
  assert z.read('libstockgraph.so')==(root/'native/prebuilt/libstockgraph.so').read_bytes()
  with tempfile.TemporaryDirectory(prefix='tbt-signature-') as tmp:
   p=Path(tmp);(p/'key.der').write_bytes(base64.b64decode(m['key']));(p/'manifest').write_bytes(manifest);(p/'signature').write_bytes(base64.b64decode(z.read('META-HMGAPI/signature')))

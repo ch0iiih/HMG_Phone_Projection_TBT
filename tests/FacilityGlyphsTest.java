@@ -9,6 +9,9 @@ public final class FacilityGlyphsTest {
     public static void main(String[] args) {
         road(84,50,0,"연미 지하차도 / 세종");
         road(82,49,0,"고가차도 옆길");
+        road(82,49,0,"왼쪽 고가차도 옆길로 진입");
+        road(88,49,0,"왼쪽 고가차도로 진입");road(87,50,0,"오른쪽 고가차도로 진입");
+        road(91,49,0,"왼쪽 지하차도로 진입");road(90,50,0,"오른쪽 지하차도로 진입");
         road(87,2,0,"고가차도 진입");
         road(90,2,0,"지하차도 진입");
         road(184,3,0,"천안TG");road(184,3,0,"풍세TG");

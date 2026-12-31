@@ -70,7 +70,9 @@ sources={
   context.sendBroadcast(new Intent(ProjectionBar.ACTION).putExtra(ProjectionBar.EXTRA_BAR,40).putExtra(ProjectionBar.EXTRA_TOLL,0));Handler.until(185600);
   ok(last(0)[4]==0&&last(1)[4]==0&&last(0)[1]==778&&last(1)[1]==888);
   context.sendBroadcast(new Intent(ProjectionBar.ACTION).putExtra(ProjectionBar.EXTRA_BAR,40).putExtra(ProjectionBar.EXTRA_TOLL,1));Handler.until(185900);
-  Car.phone=false;gauge.check(false);Handler.until(186200);ok(last(0)[4]==0&&last(1)[4]==0);
+  Car.phone=false;gauge.check(false);Handler.until(186200);ok(last(0)[4]==1&&last(1)[4]==1);
+  // Explicit end clears immediately, despite the temporary signal-loss grace.
+  context.sendBroadcast(new Intent(ProjectionBar.ACTION).putExtra(ProjectionBar.EXTRA_BAR,-1).putExtra(ProjectionBar.EXTRA_TOLL,0));Handler.until(186400);ok(last(0)[4]==0&&last(1)[4]==0);
   Car.phone=true;context.sendBroadcast(new Intent(ProjectionBar.ACTION).putExtra(ProjectionBar.EXTRA_BAR,40).putExtra(ProjectionBar.EXTRA_TOLL,1));Handler.until(186500);
   Handler.until(367000);ok(last(0)[4]==0&&last(1)[4]==0);
   Car.phone=true;Handler.until(368000);
@@ -92,6 +94,6 @@ with tempfile.TemporaryDirectory(prefix='tbt-gauge-') as tmp:
  p=Path(tmp)
  for name,code in sources.items():
   f=p/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(code)
- cp=str(root/'build-112/classes')
+ cp=str(root/'build-119/classes')
  subprocess.run(['javac','--release','8','-Xlint:-options','-cp',cp,'-d',str(p),*[str(p/n) for n in sources]],check=True)
  subprocess.run(['java','-cp',str(p)+':'+cp,'hmgapi.mods.projection.GaugeReplay'],check=True)
